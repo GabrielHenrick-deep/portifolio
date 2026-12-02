@@ -353,6 +353,137 @@ body.no-webgl {
     height: 100% !important;
 }
 
+/* PiP do terminal: mini-viewport do carro sólido (Sobre) */
+.car-pip {
+    position: fixed;
+    right: 96px;
+    bottom: 24px;
+    z-index: 4;
+    width: 320px;
+    height: 200px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 70%, rgba(255, 196, 0, 0.08), rgba(8, 9, 11, 0.94) 70%);
+    border: 1px solid var(--accent);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.25s, transform 0.25s, visibility 0s linear 0.25s;
+}
+
+.car-pip.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.25s, transform 0.25s;
+}
+
+.car-pip canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.car-pip-tag,
+.car-pip-label {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.car-pip-tag {
+    top: 8px;
+    left: 8px;
+    padding: 2px 6px;
+    background: var(--accent);
+    color: #0a0b0d;
+    font-weight: 700;
+}
+
+.car-pip-label {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    color: var(--accent);
+}
+
+@media (max-width: 959px) {
+    .car-pip {
+        top: 76px;
+        right: 12px;
+        bottom: auto;
+        width: 190px;
+        height: 120px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .car-pip, .car-pip.is-on { transition: none; }
+}
+
+/* Anotações 3D do carro (Skills) */
+.car-annotations {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: visibility 0s linear 0.3s;
+}
+
+.car-annotations.is-visible {
+    visibility: visible;
+    transition: none;
+}
+
+.car-annot-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.car-annot-lines line {
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-opacity: 0.7;
+}
+
+.car-annot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: 1px;
+    padding: 6px 10px;
+    background: rgba(10, 11, 13, 0.88);
+    border: 1px solid var(--accent);
+    border-left-width: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.3;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    will-change: transform;
+}
+
+.car-annot[hidden] { display: none; }
+
+.car-annot b {
+    color: var(--accent);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+@media (max-width: 959px) {
+    .car-annotations { display: none; }
+}
+
 .hero-content {
     position: relative;
     z-index: 2;
@@ -1059,55 +1190,6 @@ body.no-webgl .car-controls {
     white-space: nowrap;
 }
 
-.about-stats {
-    display: grid;
-    gap: 14px;
-}
-
-.stat {
-    position: relative;
-    padding: 22px 24px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    backdrop-filter: blur(8px);
-    transition: border-color 0.2s, transform 0.2s;
-}
-
-.stat::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: var(--accent);
-}
-
-.stat:nth-child(2)::before { background: var(--accent-2); }
-.stat:nth-child(3)::before { background: var(--sector-purple); }
-
-.stat:hover {
-    border-color: var(--border-strong);
-    transform: translateX(4px);
-}
-
-.stat-number {
-    display: block;
-    margin-bottom: 2px;
-    font-family: var(--font-display);
-    font-size: 1.45rem;
-    font-style: italic;
-    font-weight: 900;
-    text-transform: uppercase;
-    color: var(--text-primary);
-}
-
-.stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-}
-
 /* ============================== Timeline =============================== */
 
 .timeline {
@@ -1683,10 +1765,6 @@ html.js .grid-row.reveal.visible:hover {
     transform: translateX(6px);
 }
 
-html.js .stat.reveal.visible:hover {
-    transform: translateX(4px);
-}
-
 html.js .skill-category.reveal.visible:hover {
     transform: translateY(-3px);
 }
@@ -1851,7 +1929,7 @@ html.js .contact-card.reveal.visible:hover {
         padding-right: 44px;
     }
 
-    .grid-link {
+    .grid-actions {
         justify-self: start;
         align-self: end;
     }
@@ -1925,4 +2003,317 @@ html.js .contact-card.reveal.visible:hover {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
     }
+}
+
+/* ======================= Case study (drawer de telemetria) ======================= */
+
+html { scrollbar-gutter: stable; }
+html.case-open { overflow: hidden; }
+
+.grid-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.grid-case {
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid var(--team);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--team);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.grid-case:hover,
+.grid-case:focus-visible {
+    background: var(--team);
+    color: #0a0b0d;
+}
+
+.grid-row[data-case-row] { cursor: pointer; }
+
+.case-drawer {
+    position: fixed;
+    inset: 0;
+    z-index: 2000; /* acima da navbar (1000) e do botão de topo */
+    display: flex;
+    justify-content: flex-end;
+}
+
+.case-drawer[hidden] { display: none; }
+
+.case-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 8, 0.7);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.case-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(680px, 100%);
+    height: 100%;
+    background: var(--bg-card-solid);
+    border-left: 1px solid var(--accent);
+    box-shadow: -24px 0 60px rgba(0, 0, 0, 0.6);
+    transform: translateX(32px);
+    opacity: 0;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+    outline: none;
+}
+
+.case-drawer.is-open .case-backdrop { opacity: 1; }
+.case-drawer.is-open .case-panel { transform: none; opacity: 1; }
+
+.case-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 26px 28px 18px;
+    border-bottom: 1px solid var(--border);
+}
+
+.case-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.case-head h3 {
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    line-height: 1.15;
+}
+
+.case-close {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.case-close:hover,
+.case-close:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+.case-body {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding: 24px 28px 40px;
+}
+
+/* sem isso o preview (overflow:hidden) encolhe e sobrepõe a arquitetura */
+.case-body > * { flex: none; margin: 0; }
+
+.case-summary { color: var(--text-secondary); }
+.case-role { font-size: 0.9rem; color: var(--text-secondary); }
+.case-role b { margin-right: 8px; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+
+.case-body h4 {
+    margin-bottom: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.case-sub { margin: 18px 0 10px; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 500; color: var(--text-primary); }
+.case-sub small { color: var(--text-secondary); }
+.case-note { margin-top: 8px; font-size: 0.78rem; color: var(--text-secondary); }
+
+/* Preview (vídeo/GIF) */
+.case-media {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #08090b;
+    border: 1px solid var(--border);
+}
+
+.case-media video,
+.case-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.case-media-empty {
+    height: 100%;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0 8px, transparent 8px 16px);
+}
+
+.case-media-empty span { font-size: 1.6rem; color: var(--accent); }
+
+/* Arquitetura interativa */
+.case-arch { display: grid; gap: 0; }
+
+.case-layer { padding: 12px 14px 14px; border: 1px dashed var(--border-strong); }
+.case-layer h5 { margin-bottom: 10px; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
+.case-nodes { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.case-node {
+    display: grid;
+    gap: 2px;
+    flex: 1 1 150px;
+    padding: 10px 12px;
+    text-align: left;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--accent);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.case-node:hover,
+.case-node:focus-visible { background: rgba(255, 196, 0, 0.08); transform: translateY(-1px); }
+.case-node.is-active { background: rgba(255, 196, 0, 0.14); border-color: var(--accent); }
+.case-node-name { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.04em; }
+.case-node-name em { margin-left: 6px; padding: 1px 6px; font-family: var(--font-mono); font-size: 0.62rem; font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; background: var(--sector-purple); color: #0a0b0d; }
+.case-node-tech { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-secondary); }
+
+.case-flow {
+    position: relative;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.case-flow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 6px;
+    left: 50%;
+    border-left: 1px solid var(--accent);
+}
+
+.case-flow::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - 4px);
+    border: 4px solid transparent;
+    border-top: 6px solid var(--accent);
+}
+
+.case-flow span { position: relative; padding: 0 8px; background: var(--bg-card-solid); font-family: var(--font-mono); font-size: 0.66rem; color: var(--accent); }
+
+.case-node-detail { min-height: 3.2em; margin-top: 14px; padding: 12px 14px; border-left: 2px solid var(--accent); background: rgba(255, 255, 255, 0.03); font-size: 0.88rem; color: var(--text-secondary); }
+
+/* Telemetria */
+.case-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.case-metric { display: grid; gap: 2px; padding: 14px; border: 1px solid var(--border-strong); }
+.case-metric-value { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; color: var(--accent); }
+.case-metric-value small { margin-left: 3px; font-size: 0.9rem; }
+.case-metric-label { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-primary); }
+.case-metric-note { font-size: 0.72rem; color: var(--text-secondary); }
+
+.lang-bar { display: flex; height: 8px; overflow: hidden; background: var(--border); }
+.lang-seg { display: block; height: 100%; }
+.lang-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-secondary); list-style: none; }
+.lang-legend b { color: var(--text-primary); font-weight: 500; }
+.lang-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
+.lang-0 { background: var(--accent); }
+.lang-1 { background: var(--accent-2); }
+.lang-2 { background: var(--sector-purple); }
+.lang-3 { background: var(--sector-green); }
+.lang-4 { background: #6b7280; }
+
+.case-highlights { display: grid; gap: 8px; margin-top: 18px; padding-left: 18px; font-size: 0.9rem; color: var(--text-secondary); }
+.case-highlights li::marker { color: var(--accent); }
+
+.case-actions { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 6px; }
+
+@media (max-width: 959px) {
+    .case-panel { width: 100%; border-left: 0; }
+    .case-head { padding: 20px 18px 14px; }
+    .case-head h3 { font-size: 1.4rem; }
+    .case-body { padding: 18px 18px 36px; }
+    .grid-actions { justify-content: flex-start; }
+}
+
+/* ===================== Telemetria WebGL + Modo performance ===================== */
+
+.perf-hud {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 8px 6px 12px;
+    background: rgba(10, 11, 13, 0.96);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(6px);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    opacity: 0.72;
+    transition: opacity 0.2s;
+}
+
+.perf-hud:hover,
+.perf-hud:focus-within { opacity: 1; }
+.perf-stat b { min-width: 2.2ch; display: inline-block; font-weight: 500; color: var(--text-primary); text-align: right; }
+
+.perf-toggle {
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+
+.perf-toggle:hover,
+.perf-toggle:focus-visible { border-color: var(--accent); color: var(--accent); }
+.perf-toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0a0b0d; }
+
+body.no-webgl .perf-hud { display: none; }
+
+@media (max-width: 959px) {
+    .perf-hud { left: 10px; bottom: 10px; gap: 10px; }
+    .perf-extra { display: none; }
+}
+
+/* Modo performance / reduzir movimento: sem animações CSS, transições instantâneas */
+html.perf-mode *,
+html.perf-mode *::before,
+html.perf-mode *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
 }

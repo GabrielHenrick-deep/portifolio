@@ -1,16 +1,29 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createCarStage } from './car.js?v=20261123';
+import { createCarStage, ANCHORS } from './car.js?v=20261205';
+import { createStudio } from './studio.js?v=20261205';
+import { createAnnotations } from './annotations.js?v=20261205';
+import { createQualityGovernor } from './quality.js?v=20261205';
+import { createPip } from './pip.js?v=20261205';
+import { createPost } from './post.js?v=20261205';
+import { pose } from './poses.js?v=20261205';
 
 /*
  * Cena: Autódromo José Carlos Pace (Interlagos) à noite.
  * Traçado real (GeoJSON reamostrado), dois rastros de luz disputando posição:
  * SEN (amarelo capacete) e VER (laranja). Setores piscam roxo/verde/amarelo
  * como no timing da F1. Um F1 procedural fica em primeiro plano (js/car.js).
+ *
+ * Coreografia: js/poses.js (poses por seção) + js/choreography.js (GSAP ScrollTrigger)
+ * mutam `pose`; este arquivo só lê e aplica (câmera, carro, estúdio, anotações).
  */
 
 const container = document.getElementById('three-container');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const osReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Modo performance (botão do HUD): mesma economia do "reduzir movimento" do sistema + qualidade mínima.
+// A classe é aplicada no <head> a partir do localStorage, antes do primeiro paint.
+let perfMode = document.documentElement.classList.contains('perf-mode');
+let reducedMotion = osReducedMotion || perfMode;
 
 let renderer;
 try {
@@ -29,10 +42,12 @@ scene.fog = new THREE.Fog(BG, 16, 42);
 const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 200);
 
 renderer.setSize(container.clientWidth, container.clientHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.25 : 1.75));
+const MAX_DPR = Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.25 : 1.75);
+renderer.setPixelRatio(MAX_DPR);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.autoClear = false;
+renderer.info.autoReset = false; // vários renders por frame (pista, PiP, reflexo, carro): somamos tudo
 container.appendChild(renderer.domElement);
 
 /* ------------------------------- Traçado ---------------------------------- */
@@ -155,6 +170,7 @@ const trackMaterial = new THREE.ShaderMaterial({
         ...fogUniforms,
         ...sectorUniforms,
         uAsphalt: { value: new THREE.Color(0x15171b) },
+        uAsphaltAlpha: { value: 0.92 },
         uEdge: { value: new THREE.Color(0x8b9099) },
         uS1: { value: SECTORS[1] },
         uS2: { value: SECTORS[2] },
@@ -162,6 +178,7 @@ const trackMaterial = new THREE.ShaderMaterial({
     vertexShader: ribbonVertex,
     fragmentShader: /* glsl */`
         uniform vec3 uAsphalt;
+        uniform float uAsphaltAlpha;
         uniform vec3 uEdge;
         uniform vec3 uSec0;
         uniform vec3 uSec1;
@@ -186,15 +203,18 @@ const trackMaterial = new THREE.ShaderMaterial({
 
             vec3 edgeCol = mix(uEdge * 0.45, secCol * 1.6, glow);
             vec3 col = mix(uAsphalt, edgeCol, edge);
+            float solid = edge;
 
             // Faixa quadriculada da largada/chegada
             float tt = fract(vT + 0.004);
             if (tt < 0.008) {
                 float c = mod(floor((vSide + 1.0) * 3.0) + floor(tt / 0.00267), 2.0);
                 col = mix(vec3(0.01), vec3(0.6), c);
+                solid = 1.0;
             }
 
-            gl_FragColor = vec4(col, 0.92 * vFade);
+            // Asfalto quase transparente no Hero: o nome gigante (abaixo do canvas) aparece
+            gl_FragColor = vec4(col, mix(uAsphaltAlpha, 0.92, solid) * vFade);
             #include <colorspace_fragment>
         }
     `,
@@ -233,6 +253,15 @@ grid.position.y = -0.02;
 grid.material.transparent = true;
 grid.material.opacity = 0.55;
 scene.add(grid);
+
+/* ------------------- Escurecimento do fundo (legibilidade) ----------------- */
+
+// Quad preto entre o traçado e o carro: pose.dim apaga o brilho de Interlagos
+// atrás de Skills/Projetos/Contato sem mexer nos shaders da pista (1 draw call)
+const dimScene = new THREE.Scene();
+const dimCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const dimMaterial = new THREE.MeshBasicMaterial({ color: BG, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false });
+dimScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dimMaterial));
 
 /* -------------------------------- Carros ---------------------------------- */
 
@@ -570,8 +599,30 @@ function updateCamera(t) {
 const stage = createCarStage(renderer, RoomEnvironment);
 window.__carReady = true;
 const WHEEL_RADIUS = 0.36;
-const drive = { x: 0, y: 0, yaw: -0.62, wobble: 1, spin: 0 };
-let driveReady = false;
+
+// Estúdio (chão reflexivo + pit lane) e anotações 3D
+const studio = createStudio(stage.root, { reflections: window.innerWidth >= 960 });
+const annotations = createAnnotations(document.getElementById('car-annotations'), stage, ANCHORS);
+// PiP do terminal: expira sozinho; em movimento reduzido (sem loop) pede um frame para sumir
+const pip = createPip({
+    el: document.getElementById('car-pip'),
+    canvas: document.getElementById('car-pip-canvas'),
+    label: document.getElementById('car-pip-label'),
+    renderer,
+    stage,
+    onExpire: () => {
+        if (reducedMotion) {
+            updateStage(0, true);
+            render();
+        }
+    },
+});
+
+// Câmera do carro: pose base (layoutStage) + close-up técnico (pose.focus) interpolados
+const camBase = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 28 };
+const CAM_FOCUS = { y: 1.6, z: 8.6, fov: 23, lookY: 0.9 };
+const camLook = new THREE.Vector3();
+let camFov = 0;
 
 function layoutStage() {
     const w = container.clientWidth;
@@ -579,53 +630,75 @@ function layoutStage() {
     const cam = stage.camera;
     cam.aspect = w / h;
     if (w >= 960) {
-        cam.position.set(0, 1.9, 11.5);
-        cam.lookAt(0, 0.5, 0);
+        camBase.pos.set(0, 1.9, 11.5);
+        camBase.look.set(0, 0.5, 0);
     } else {
         // Mobile: carro menor, na parte de baixo da tela
-        cam.position.set(0, 2.6, cam.aspect < 0.8 ? 22 : 15);
-        cam.lookAt(0, cam.aspect < 0.8 ? 2.6 : 1.8, 0);
+        camBase.pos.set(0, 2.6, cam.aspect < 0.8 ? 22 : 15);
+        camBase.look.set(0, cam.aspect < 0.8 ? 2.6 : 1.8, 0);
     }
-    cam.updateProjectionMatrix();
+    camFov = 0; // força updateProjectionMatrix no próximo frame
 }
 layoutStage();
 
-// O carro atravessa a tela da direita para a esquerda ao longo da página
+// Estado do carro aplicado por frame (objeto reutilizado: sem alocações no loop)
+const drive = { x: 0, y: 0, yaw: -0.62, wobble: 1, spin: 0, scale: 1, opacity: 1, blueprint: 0, rim: 1 };
 let lastStageTime = 0;
+let lastX = null;
 
 function updateStage(t, instant = false) {
     const dt = instant ? 1 / 60 : Math.min(Math.max(t - lastStageTime, 0), 0.05);
     lastStageTime = t;
     const cam = stage.camera;
-    const halfW = cam.position.z * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect;
     const wide = container.clientWidth >= 960;
-    const hero = Math.min(window.scrollY / window.innerHeight, 1);
 
-    const startX = halfW * (wide ? 0.44 : 0.3);
-    const targetX = startX - 2 * startX * scrollProgress;
-    const targetY = wide ? -hero * 0.8 : 0;
+    // Close-up técnico: dolly + FOV (só no desktop)
+    const f = wide ? pose.focus : 0;
+    cam.position.set(
+        camBase.pos.x,
+        camBase.pos.y + (CAM_FOCUS.y - camBase.pos.y) * f,
+        camBase.pos.z + (CAM_FOCUS.z - camBase.pos.z) * f
+    );
+    const fov = camBase.fov + (CAM_FOCUS.fov - camBase.fov) * f;
+    if (fov !== camFov) {
+        camFov = fov;
+        cam.fov = fov;
+        cam.updateProjectionMatrix();
+    }
+    camLook.set(camBase.look.x, camBase.look.y + (CAM_FOCUS.lookY - camBase.look.y) * f, camBase.look.z);
+    cam.lookAt(camLook);
 
-    const k = instant || !driveReady ? 1 : 0.08;
-    drive.x += (targetX - drive.x) * k;
-    drive.y += (targetY - drive.y) * k;
-    driveReady = true;
+    // pose.x é fração da meia-largura visível na distância atual da câmera
+    const halfW = cam.position.z * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * cam.aspect;
+    drive.x = pose.x * halfW;
+    drive.y = pose.y;
+    drive.scale = pose.scale;
+    drive.yaw = pose.yaw;
+    drive.wobble = pose.wobble;
+    drive.opacity = pose.opacity;
+    drive.blueprint = pose.blueprint;
+    drive.rim = pose.rim;
 
-    // De 3/4 de frente no hero para perfil (bico para a esquerda) ao rolar
-    drive.yaw = -0.62 - hero * 0.55;
-    drive.wobble = 1 - hero;
     // Rodas giram conforme a distância percorrida (rolamento sem deslizar)
-    drive.spin = (startX - drive.x) / WHEEL_RADIUS;
+    if (lastX !== null) drive.spin += (lastX - drive.x) / (WHEEL_RADIUS * drive.scale);
+    lastX = drive.x;
 
+    dimMaterial.opacity = pose.dim;
+    trackMaterial.uniforms.uAsphaltAlpha.value = pose.asphalt;
+    grid.material.opacity = 0.55 * Math.min(Math.max((pose.asphalt - 0.1) / 0.4, 0), 1); // some no Hero: não risca o nome gigante
     stage.update(t, mouse, drive, dt, instant);
+    studio.update(pose);
+    annotations.update(pose.annot, container.clientWidth, container.clientHeight);
 }
 
 /* --------------------- Comandos do HUD / terminal ------------------------ */
 
 // Outros scripts disparam: window.dispatchEvent(new CustomEvent('car:command', { detail: { cmd, value } }))
 window.addEventListener('car:command', (e) => {
-    const { cmd, value } = e.detail || {};
+    const { cmd, value, source } = e.detail || {};
     const state = stage.command(cmd, value);
     if (!state) return;
+    if (source === 'terminal') pip.ping();
     window.dispatchEvent(new CustomEvent('car:state', { detail: state }));
     if (reducedMotion) {
         updateStage(0, true);
@@ -663,12 +736,104 @@ if (hero) {
     hero.addEventListener('pointercancel', release);
 }
 
-function render() {
-    renderer.clear();
+let lastStatsAt = 0;
+
+// Camadas: traçado (+ escurecimento) e carro. Cada uma é desenhada no alvo atual
+function renderTrackLayer() {
     renderer.render(scene, camera);
-    renderer.clearDepth();
+    if (dimMaterial.opacity > 0.005) renderer.render(dimScene, dimCamera);
+}
+
+function renderCarLayer() {
     renderer.render(stage.scene, stage.camera);
 }
+
+const postLayers = { track: renderTrackLayer, car: renderCarLayer };
+const postFx = { blur: 0, ca: 0, vignette: 0.3, dt: 1 / 60 };
+
+// Aberração cromática leve proporcional à velocidade do scroll ("transições rápidas")
+let lastScrollY = window.scrollY;
+let scrollVel = 0;
+
+let lastFxAt = performance.now();
+
+function updatePostFx(dt) {
+    // tempo real (não o dt limitado do loop): o decaimento da aberração não depende do FPS
+    const now = performance.now();
+    const real = Math.max((now - lastFxAt) / 1000, 0.001);
+    lastFxAt = now;
+    const y = window.scrollY;
+    const vel = Math.abs(y - lastScrollY) / real;
+    lastScrollY = y;
+    scrollVel += (vel - scrollVel) * (1 - Math.exp(-real * 7));
+    postFx.ca = reducedMotion ? 0 : Math.min(scrollVel / 3000, 1) * 0.0035;
+    postFx.blur = pose.focus; // close-up das Skills: o traçado sai de foco
+    postFx.dt = dt;
+    if (window.__fxOverride) Object.assign(postFx, window.__fxOverride); // debug
+    window.__fx = postFx;
+}
+
+function render(dt = 1 / 60) {
+    renderer.info.reset();
+    pip.render(pose, drive, lastStageTime); // antes do clear: usa o canvas principal só como área de desenho
+    if (post.active) {
+        updatePostFx(dt);
+        post.render(postLayers, postFx);
+    } else {
+        renderer.clear();
+        renderTrackLayer();
+        renderer.clearDepth();
+        renderCarLayer();
+    }
+    emitStats();
+}
+
+// Telemetria para o HUD (2 Hz): evita mexer no DOM a cada frame
+function emitStats() {
+    const now = performance.now();
+    if (now - lastStatsAt < 500) return;
+    lastStatsAt = now;
+    const { calls, triangles } = renderer.info.render;
+    window.dispatchEvent(new CustomEvent('gfx:stats', {
+        detail: {
+            fps: rafId !== null ? governor.fps : null, // sem loop (modo estático) não há FPS
+            calls,
+            triangles,
+            tier: governor.tier,
+            post: post.active,
+            dpr: renderer.getPixelRatio(),
+        },
+    }));
+}
+
+/* ------------------------- Qualidade adaptativa --------------------------- */
+
+const post = createPost(renderer);
+const POST_MAX_DPR = 1.5;
+
+// Mede o frame e ajusta pixelRatio/reflexos. Fase 3 liga o botão "Modo Performance" aqui.
+const governor = createQualityGovernor({
+    maxDpr: MAX_DPR,
+    startTier: 2,
+    onChange({ dpr, reflections, tier }) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        // Pós-processamento: só tier alto no desktop; DPR limitado a 1.5 (render targets MSAA são pesados)
+        const wantPost = tier >= 2 && w >= 960;
+        const effDpr = wantPost ? Math.min(dpr, POST_MAX_DPR) : dpr;
+        renderer.setPixelRatio(effDpr);
+        renderer.setSize(w, h);
+        post.setEnabled(wantPost);
+        post.resize();
+        stage.setHdr(wantPost);
+        studio.setReflections(reflections && w >= 960);
+        studio.resize(w, h, effDpr);
+        document.documentElement.dataset.gfx = String(governor.tier);
+    },
+});
+governor.init();
+window.__pose = pose; // debug: estado atual da coreografia
+window.__gfx = governor; // debug: __gfx.setTier(0|1|2) / __gfx.setTier(null)
 
 /* ---------------------------------- Loop ---------------------------------- */
 
@@ -677,7 +842,9 @@ let rafId = null;
 
 function frame() {
     rafId = requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05);
+    const raw = clock.getDelta();
+    governor.tick(raw * 1000);
+    const dt = Math.min(raw, 0.05);
     simTime += dt;
 
     stepRace(dt);
@@ -685,7 +852,7 @@ function frame() {
     updateCamera(simTime);
     updateStage(simTime);
 
-    render();
+    render(dt);
 }
 
 function start() {
@@ -703,19 +870,81 @@ function stop() {
     }
 }
 
-if (reducedMotion) {
-    // Frame estático com os carros já na pista
-    cars[0].progress = 0.18;
-    cars[1].progress = 0.165;
+/* ---------------------------- Coreografia (GSAP) -------------------------- */
+
+// Import dinâmico: se o CDN do GSAP falhar, o carro segue na pose do Hero e a cena não quebra
+let choreography = null;
+let createChoreography = null;
+
+function mountChoreography() {
+    if (!createChoreography) return;
+    choreography?.dispose();
+    choreography = createChoreography({ reducedMotion, onUpdate: requestStaticFrame });
+    requestStaticFrame();
+}
+
+import('./choreography.js?v=20261205')
+    .then((mod) => {
+        createChoreography = mod.createChoreography;
+        mountChoreography();
+    })
+    .catch((err) => console.warn('[scene] GSAP indisponível, coreografia desativada', err));
+
+/* ----------------------- Modo performance / movimento --------------------- */
+
+// Frame estático: sem loop de rAF, re-renderiza só quando o scroll/comando muda
+function renderStatic() {
+    raceStarted = true;
+    if (simTime === 0) {
+        cars[0].progress = 0.18;
+        cars[1].progress = 0.165;
+    }
     syncCars();
     for (const car of cars) car.trail.material.uniforms.uLen.value = 0.075;
     updateCamera(0);
     updateStage(0, true);
     render();
-} else {
-    start();
-    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
 }
+
+function applyMotionMode() {
+    reducedMotion = osReducedMotion || perfMode;
+    if (reducedMotion) {
+        stop();
+        renderStatic();
+    } else {
+        start();
+    }
+}
+
+function setPerformanceMode(on, persist = true) {
+    perfMode = on;
+    document.documentElement.classList.toggle('perf-mode', on);
+    if (persist) {
+        try {
+            localStorage.setItem('perf-mode', on ? '1' : '0');
+        } catch (err) { /* modo privado: segue sem persistir */ }
+    }
+    governor.setTier(on ? 0 : null); // 0 = DPR 1, sem reflexos; null = volta ao automático
+    mountChoreography(); // scrub sem suavização quando reduz movimento
+    applyMotionMode();
+    window.dispatchEvent(new CustomEvent('perf:state', { detail: { on } }));
+    lastStatsAt = 0;
+    if (reducedMotion) render(); // atualiza o HUD no modo estático
+}
+
+// Passo da cena de Skills: destaca a anotação 3D da categoria ativa
+window.addEventListener('skills:step', (e) => annotations.setActive(e.detail.id));
+
+window.addEventListener('perf:set', (e) => setPerformanceMode(Boolean(e.detail?.on)));
+document.addEventListener('visibilitychange', () => {
+    if (reducedMotion) return;
+    if (document.hidden) stop();
+    else start();
+});
+
+governor.setTier(perfMode ? 0 : null);
+applyMotionMode();
+window.dispatchEvent(new CustomEvent('perf:state', { detail: { on: perfMode } }));
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {
@@ -725,7 +954,7 @@ window.addEventListener('resize', () => {
         const h = container.clientHeight;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
+        governor.init(); // reaplica a qualidade: tamanho, pixelRatio, pós-processamento e reflexos
         layoutStage();
         updateScrollProgress();
         if (reducedMotion) {
@@ -734,4 +963,33 @@ window.addEventListener('resize', () => {
             render();
         }
     }, 150);
+});
+
+/* -------------------------------- Descarte -------------------------------- */
+
+// Libera GPU ao sair (e em bfcache): geometrias, materiais, texturas e render targets
+function disposeScene(root) {
+    root.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+        for (const m of mats) {
+            if (m.map) m.map.dispose();
+            m.dispose();
+        }
+    });
+}
+
+window.addEventListener('pagehide', (e) => {
+    if (e.persisted) return; // bfcache: a página pode voltar, não destrói a cena
+    stop();
+    choreography?.dispose();
+    annotations.dispose();
+    pip.dispose();
+    post.dispose();
+    studio.dispose();
+    stage.dispose();
+    disposeScene(scene);
+    disposeScene(dimScene);
+    glowTexture.dispose();
+    renderer.dispose();
 });

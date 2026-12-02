@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Hover via delegação (funciona até movendo rápido entre elementos)
         document.addEventListener('mouseover', (e) => {
-            const interactive = e.target.closest('a, button, .skill-tag, .grid-row, .contact-card');
+            const interactive = e.target.closest('a, button, .skill-tag, .proj-card, .contact-row');
             retroCursor.classList.toggle('hovering', !!interactive);
         });
 
@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }, { threshold: 0.1 });
 
-    document.querySelectorAll('.skill-category, .grid-row, .stat, .contact-card, .timeline-item').forEach(el => {
+    document.querySelectorAll('.contact-row, .timeline-item, .driver-card').forEach(el => {
         el.classList.add('reveal');
         observer.observe(el);
     });
@@ -147,13 +147,16 @@ document.addEventListener('DOMContentLoaded', () => {
         cards.forEach(card => observer.observe(card));
     }
 
-    setupCarousel(document.querySelector('.grid-list'), '.grid-row', 'o projeto');
-    setupCarousel(document.querySelector('.skills-grid'), '.skill-category', 'a categoria');
+    setupCarousel(document.querySelector('.proj-rail'), '.proj-card', 'o projeto');
 
     /* ------------------- Carro 3D: HUD de inspeção ------------------- */
 
-    function carCommand(cmd, value) {
-        window.dispatchEvent(new CustomEvent('car:command', { detail: { cmd, value } }));
+    // Estado do carro espelhado de 'car:state' (fonte da verdade: js/car.js). O dispatch é
+    // síncrono, então logo após carCommand() o carState já reflete o resultado.
+    let carState = {};
+
+    function carCommand(cmd, value, source = 'hud') {
+        window.dispatchEvent(new CustomEvent('car:command', { detail: { cmd, value, source } }));
     }
 
     const carButtons = document.querySelectorAll('[data-car-cmd]');
@@ -164,10 +167,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // Mantém botões sincronizados mesmo quando o comando vem do terminal
     window.addEventListener('car:state', (e) => {
         const state = e.detail;
+        carState = state;
         carButtons.forEach(btn => {
             btn.setAttribute('aria-pressed', String(Boolean(state[btn.dataset.carCmd])));
         });
     });
+
+    /* ------------- HUD de telemetria WebGL + Modo performance --------- */
+
+    const hud = {
+        fps: document.getElementById('hud-fps'),
+        calls: document.getElementById('hud-calls'),
+        tris: document.getElementById('hud-tris'),
+        toggle: document.getElementById('perf-toggle'),
+    };
+    const fmt = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+
+    // Eventos vindos de js/scene.js: 'gfx:stats' (2 Hz) e 'perf:state'
+    window.addEventListener('gfx:stats', (e) => {
+        const { fps, calls, triangles, tier, dpr } = e.detail;
+        if (hud.fps) hud.fps.textContent = fps === null ? '--' : String(Math.round(fps));
+        if (hud.calls) hud.calls.textContent = fmt(calls);
+        if (hud.tris) hud.tris.textContent = fmt(triangles);
+        if (hud.toggle) hud.toggle.title = `Reduz resolução, reflexos e movimento (qualidade ${tier}/2, DPR ${dpr.toFixed(2)})`;
+    });
+
+    let typingPaused = document.documentElement.classList.contains('perf-mode');
+    window.addEventListener('perf:state', (e) => {
+        if (hud.toggle) hud.toggle.setAttribute('aria-pressed', String(e.detail.on));
+        typingPaused = e.detail.on;
+        if (typingElement && !reducedMotion) {
+            clearTimeout(typingTimer);
+            if (typingPaused) typingElement.textContent = phrases[0];
+            else typingTimer = setTimeout(type, 500);
+        }
+    });
+    if (hud.toggle) {
+        hud.toggle.setAttribute('aria-pressed', String(typingPaused)); // estado inicial (classe vem do <head>)
+        hud.toggle.addEventListener('click', () => {
+            const on = hud.toggle.getAttribute('aria-pressed') !== 'true';
+            window.dispatchEvent(new CustomEvent('perf:set', { detail: { on } }));
+        });
+    }
 
     /* ------------------- Terminal interativo ------------------------- */
 
@@ -188,52 +229,59 @@ document.addEventListener('DOMContentLoaded', () => {
     const carReady = () => window.__carReady === true;
     const needsCar = (fn) => (args) => (carReady() ? fn(args) : 'cena 3D indisponível neste dispositivo');
 
+    const OFF_FLAGS = ['--off', '--close', '--solid'];
+
+    // Liga/desliga/alterna um modo do carro pelo terminal; devolve o estado resultante
+    function toggleCar(cmd, args, onFlags = []) {
+        const off = args.some(a => OFF_FLAGS.includes(a));
+        const on = args.some(a => a === '--on' || onFlags.includes(a));
+        carCommand(cmd, off ? false : on ? true : undefined, 'terminal');
+        return Boolean(carState[cmd]);
+    }
+
+    const heatmap = needsCar((a) => (toggleCar('heat', a, ['--heatmap'])
+        ? 'heatmap ligado: pneus e freios'
+        : 'heatmap desligado'));
+    const wireframe = needsCar((a) => (toggleCar('wire', a, ['--wireframe'])
+        ? 'modo wireframe'
+        : 'modo sólido'));
+
     const TERM_COMMANDS = {
         help: () => [
-            'drs --open | --close          abre/fecha a asa traseira',
-            'telemetry --heatmap | --off   temperatura dos pneus',
-            'render --wireframe | --solid  malha de telemetria',
-            'explode | explode --off       vista explodida',
-            'wind --on | --off             túnel de vento',
+            'drs [--open|--close]          flap da asa traseira',
+            'heatmap [--off]               temperatura dos pneus',
+            'wireframe [--off]             malha de telemetria',
+            'explode [--off]               vista explodida',
+            'wind [--off]                  túnel de vento',
             'camera --top|--side|--front|--default',
             'reset · whoami · clear',
+            '(sem flag = alterna; na seção Sobre abre o PiP)',
         ],
-        drs: needsCar((a) => {
-            const open = !a.includes('--close');
-            carCommand('drs', open);
-            return open ? 'DRS ativado: flap aberto, menos arrasto' : 'DRS desativado';
-        }),
-        telemetry: needsCar((a) => {
-            if (!a.includes('--heatmap') && !a.includes('--off')) return 'uso: telemetry --heatmap | --off';
-            const on = !a.includes('--off');
-            carCommand('heat', on);
-            return on ? 'heatmap ligado: pneus e freios' : 'heatmap desligado';
-        }),
+        drs: needsCar((a) => (toggleCar('drs', a, ['--open'])
+            ? 'DRS ativado: flap aberto, menos arrasto'
+            : 'DRS desativado')),
+        heatmap,
+        telemetry: heatmap,
+        wireframe,
         render: needsCar((a) => {
-            const wire = a.includes('--wireframe');
-            if (!wire && !a.includes('--solid')) return 'uso: render --wireframe | --solid';
-            carCommand('wire', wire);
-            return wire ? 'modo wireframe' : 'modo sólido';
+            if (!a.includes('--wireframe') && !a.includes('--solid')) return 'uso: render --wireframe | --solid';
+            return wireframe(a);
         }),
-        explode: needsCar((a) => {
-            const on = !a.includes('--off');
-            carCommand('explode', on);
-            return on ? 'separando componentes...' : 'montando o carro';
-        }),
-        wind: needsCar((a) => {
-            const on = !a.includes('--off');
-            carCommand('wind', on);
-            return on ? 'túnel de vento ligado: mexa o mouse para mudar o fluxo' : 'túnel de vento desligado';
-        }),
+        explode: needsCar((a) => (toggleCar('explode', a)
+            ? 'separando componentes...'
+            : 'montando o carro')),
+        wind: needsCar((a) => (toggleCar('wind', a)
+            ? 'túnel de vento ligado: mexa o mouse para mudar o fluxo'
+            : 'túnel de vento desligado')),
         camera: needsCar((a) => {
             const view = ['top', 'side', 'front', 'default'].find(v => a.includes(`--${v}`));
             if (!view) return 'uso: camera --top | --side | --front | --default';
-            carCommand('view', view);
+            carCommand('view', view, 'terminal');
             return `câmera: ${view}`;
         }),
         reset: needsCar(() => {
-            ['wire', 'explode', 'drs', 'wind', 'heat'].forEach(c => carCommand(c, false));
-            carCommand('view', 'default');
+            ['wire', 'explode', 'drs', 'wind', 'heat'].forEach(c => carCommand(c, false, 'terminal'));
+            carCommand('view', 'default', 'terminal');
             return 'carro de volta à configuração de corrida';
         }),
         whoami: () => 'gabriel henrick — full stack & vr/xr developer',
@@ -323,27 +371,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    /* ------------------- Tilt 3D nos projetos (desktop) -------------- */
-
-    const tiltEnabled = finePointer && !reducedMotion && window.matchMedia('(min-width: 769px)').matches;
-    if (tiltEnabled) {
-        document.querySelectorAll('.grid-row').forEach(card => {
-            card.addEventListener('mousemove', (e) => {
-                const r = card.getBoundingClientRect();
-                const px = (e.clientX - r.left) / r.width;
-                const py = (e.clientY - r.top) / r.height;
-                card.style.transition = 'transform 0.12s ease-out, border-color 0.2s, background 0.2s';
-                card.style.transform = `perspective(900px) rotateX(${(0.5 - py) * 5}deg) rotateY(${(px - 0.5) * 4}deg) translateX(4px)`;
-                card.style.setProperty('--mx', `${px * 100}%`);
-                card.style.setProperty('--my', `${py * 100}%`);
-            });
-            card.addEventListener('mouseleave', () => {
-                card.style.transition = '';
-                card.style.transform = '';
-            });
-        });
-    }
-
     // Âncoras suaves
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', (e) => {
@@ -392,6 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lapLength = 0;
     }
     const lapPct = document.getElementById('lap-pct');
+    const lapTime = document.getElementById('lap-time');
     const lapLabel = document.getElementById('lap-label');
 
     function onScroll() {
@@ -410,6 +438,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 lapHead.setAttribute('cy', pt.y);
             }
             lapPct.textContent = Math.round(progress) + '%';
+            if (lapTime) {
+                // Volta de Interlagos: recorde ~1:10.540 distribuído pelo progresso da página
+                const t = f * 70.54;
+                const m = Math.floor(t / 60);
+                lapTime.textContent = `${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`;
+            }
             lapLabel.textContent = progress >= 99.5 ? 'FINISH' : 'LAP 01/01';
         }
 
@@ -480,7 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
         typingTimer = setTimeout(type, delay);
     }
 
-    if (typingElement && !reducedMotion) {
+    if (typingElement && !reducedMotion && !typingPaused) {
         typingTimer = setTimeout(type, 500);
     } else if (typingElement) {
         typingElement.textContent = phrases[0];
@@ -492,7 +526,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (document.hidden) {
             clearTimeout(typingTimer);
         } else {
-            typingTimer = setTimeout(type, 500);
+            if (!typingPaused) typingTimer = setTimeout(type, 500);
         }
     });
 });

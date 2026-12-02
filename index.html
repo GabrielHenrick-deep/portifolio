@@ -35,8 +35,10 @@
         ]
     }
     </script>
-    <script>document.documentElement.classList.add('js');</script>
-    <link rel="stylesheet" href="css/style.css?v=20261123" />
+    <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('perf-mode')==='1')document.documentElement.classList.add('perf-mode')}catch(e){}</script>
+    <link rel="stylesheet" href="css/style.css?v=20261205" />
+    <link rel="stylesheet" href="css/scenes.css?v=20261205" />
+    <link rel="stylesheet" href="css/icons.css?v=20261205" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&display=swap" rel="stylesheet" />
@@ -46,12 +48,59 @@
         {
             "imports": {
                 "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+                "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js",
+                "gsap/": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/"
             }
         }
     </script>
 </head>
 <body>
+    <!-- Ícones de interface (traço, 24x24). Uso: <svg class="ic" aria-hidden="true"><use href="#i-nome"/></svg> -->
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+            <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+            <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+            <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+            <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+            <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+            <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></symbol>
+            <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+            <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+            <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
+            <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></symbol>
+            <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></symbol>
+            <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
+            <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></symbol>
+            <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></symbol>
+            <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></symbol>
+            <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+            <symbol id="i-chevrons-up" viewBox="0 0 24 24"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"/></symbol>
+            <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7a2.5 2.5 0 11-2.5 2.5"/></symbol>
+            <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 114 0v9a4 4 0 11-4 0z"/></symbol>
+            <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+            <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+            <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1116 0M12 17l4-5M7 17h.01M17 17h.01"/></symbol>
+            <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+            <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+            <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></symbol>
+            <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 9a2 2 0 012-2h12a2 2 0 012 2v6a2 2 0 01-2 2h-3l-1.5-2h-3L9 17H6a2 2 0 01-2-2z"/><path d="M8 11.5h.01M16 11.5h.01"/></symbol>
+            <symbol id="i-infinity" viewBox="0 0 24 24"><path d="M8 8c-2.2 0-4 1.8-4 4s1.8 4 4 4c3 0 5-8 8-8 2.2 0 4 1.8 4 4s-1.8 4-4 4c-3 0-5-8-8-8z"/></symbol>
+            <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 10l10-5 10 5-10 5zM6 12v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></symbol>
+            <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 10a1.5 1.5 0 001.3 2.2h11.4A1.5 1.5 0 0019 19l-5-10V3"/></symbol>
+            <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+            <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+            <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+            <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></symbol>
+            <symbol id="i-database" viewBox="0 0 24 24"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+            <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.7 3.5 9S14.5 18.5 12 21M12 3C9.5 5.5 8.5 8.7 8.5 12s1 6.5 3.5 9"/></symbol>
+            <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+            <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15 10"/></symbol>
+            <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V5a1.5 1.5 0 013 0v5M12 10V4a1.5 1.5 0 013 0v6M15 10V6a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-2.7L4 15a1.5 1.5 0 012.3-1.9L9 15.5"/></symbol>
+        </defs>
+    </svg>
     <a href="#about" class="skip-link">Pular para o conteúdo</a>
     <div id="progress-bar" aria-hidden="true"></div>
     <div id="retro-cursor" aria-hidden="true"><span class="cursor-core"></span></div>
@@ -60,19 +109,37 @@
         <div class="container nav-content">
             <a href="#" class="logo"><img src="assets/images/Logo.png" alt="GH" class="logo-img" /></a>
             <ul class="nav-links" id="nav-links">
-                <li><a href="#about">Sobre</a></li>
-                <li><a href="#experience">Experiência</a></li>
-                <li><a href="#skills">Skills</a></li>
-                <li><a href="#projects">Projetos</a></li>
-                <li><a href="#contact">Contato</a></li>
+                <li><a href="#about"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Sobre</span></a></li>
+                <li><a href="#experience"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>Experiência</span></a></li>
+                <li><a href="#skills"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg><span>Skills</span></a></li>
+                <li><a href="#projects"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>Projetos</span></a></li>
+                <li><a href="#contact"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><span>Contato</span></a></li>
             </ul>
-            <button class="mobile-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links">&#9776;</button>
+            <button class="mobile-toggle" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><svg class="ic ic-menu" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic ic-close" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
     </nav>
 
     <div id="three-container"></div>
 
-    <a href="#" class="back-to-top" id="backToTop" aria-label="Voltar ao topo">&uarr;</a>
+    <!-- Anotações 3D (Skills): posicionadas por js/annotations.js; decorativas, o conteúdo real está nos cards -->
+    <!-- PiP: o carro sólido com o efeito do último comando do terminal (js/pip.js) -->
+    <aside class="car-pip" id="car-pip" aria-hidden="true">
+        <canvas id="car-pip-canvas"></canvas>
+        <span class="car-pip-tag">PIP</span>
+        <span class="car-pip-label" id="car-pip-label">CAM · PADRÃO</span>
+    </aside>
+
+    <div class="car-annotations" id="car-annotations" aria-hidden="true">
+        <svg class="car-annot-lines">
+            <line data-line="frontend" /><line data-line="vr" /><line data-line="backend" /><line data-line="devops" />
+        </svg>
+        <div class="car-annot" data-anchor="frontend" hidden><b>Frontend</b><span>React · TypeScript</span></div>
+        <div class="car-annot" data-anchor="vr" hidden><b>VR / XR</b><span>Unity · OpenXR</span></div>
+        <div class="car-annot" data-anchor="backend" hidden><b>Backend</b><span>Laravel · PostgreSQL</span></div>
+        <div class="car-annot" data-anchor="devops" hidden><b>DevOps</b><span>Docker · Nginx · CI/CD</span></div>
+    </div>
+
+    <a href="#" class="back-to-top" id="backToTop" aria-label="Voltar ao topo"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></a>
 
     <div class="lap-meter" aria-hidden="true">
         <span class="lap-label" id="lap-label">LAP 01/01</span>
@@ -90,39 +157,50 @@
             <circle class="lap-head" id="lap-head" cx="18.5" cy="131.8" r="4.5" />
         </svg>
         <span class="lap-pct" id="lap-pct">0%</span>
+        <span class="lap-time" id="lap-time">0:00.000</span>
         <span class="lap-name">Interlagos</span>
     </div>
 
-    <section class="hero">
-        <div class="container hero-content">
-            <div class="start-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-            <div class="hero-badge">Full Stack & VR Developer</div>
-            <h1>Gabriel <span class="h1-outline">Henrick</span></h1>
-            <div class="helmet-stripe" aria-hidden="true"><span></span><span></span><span></span></div>
-            <p class="hero-subtitle">
-                Engenharia da Computação | <span class="accent">UFU</span>
-            </p>
-            <p class="hero-desc">
-                <span class="sr-only">Construindo pontes entre o físico e o digital. Full Stack &amp; VR/XR Developer.</span>
-                <span class="typing-text" aria-hidden="true">Construindo pontes entre o físico e o digital</span><span class="cursor" aria-hidden="true">|</span>
-            </p>
-            <div class="hero-actions">
-                <a href="#projects" class="btn btn-primary"><span>Ver Projetos</span></a>
-                <a href="#contact" class="btn btn-outline"><span>Contato</span></a>
+    <section class="hero" id="top">
+        <!-- Nome gigante ATRÁS do carro: fica abaixo do canvas WebGL (z-index negativo) -->
+        <h1 class="hero-name" aria-label="Gabriel Henrick">
+            <span class="hn-line hn-solid" aria-hidden="true">Gabriel</span>
+            <span class="hn-line hn-outline" aria-hidden="true">Henrick</span>
+        </h1>
+
+        <div class="hero-ui">
+            <div class="hero-top">
+                <div class="start-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="hero-badge">Full Stack, DevOps &amp; VR/XR</div>
             </div>
-            <div class="hero-tech">
-                <span>Laravel</span><span>TypeScript</span><span>Unity</span><span>Docker</span><span>Linux</span>
+
+            <div class="hero-bottom">
+                <div class="hero-copy">
+                    <p class="hero-subtitle">Engenharia da Computação <span class="hero-sep">|</span> <span class="accent">UFU</span></p>
+                    <p class="hero-desc">
+                        <span class="sr-only">Construindo pontes entre o físico e o digital. Full Stack &amp; VR/XR Developer.</span>
+                        <span class="typing-text" aria-hidden="true">Construindo pontes entre o físico e o digital</span><span class="cursor" aria-hidden="true">|</span>
+                    </p>
+                    <div class="hero-actions">
+                        <a href="#projects" class="btn btn-primary"><span>Ver Projetos <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a>
+                        <a href="#contact" class="btn btn-outline"><span>Contato <svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span></a>
+                    </div>
+                </div>
+
+                <div class="car-controls" role="group" aria-label="Controles de inspeção do carro 3D">
+                    <span class="car-controls-title">Inspeção</span>
+                    <button type="button" data-car-cmd="wire" aria-pressed="false" title="Wireframe"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg><span>Wireframe</span></button>
+                    <button type="button" data-car-cmd="explode" aria-pressed="false" title="Exploded"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg><span>Exploded</span></button>
+                    <button type="button" data-car-cmd="drs" aria-pressed="false" title="DRS"><svg class="ic" aria-hidden="true"><use href="#i-chevrons-up"/></svg><span>DRS</span></button>
+                    <button type="button" data-car-cmd="wind" aria-pressed="false" title="Túnel de vento"><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg><span>Túnel de vento</span></button>
+                    <button type="button" data-car-cmd="heat" aria-pressed="false" title="Heatmap"><svg class="ic" aria-hidden="true"><use href="#i-thermo"/></svg><span>Heatmap</span></button>
+                    <span class="car-controls-hint"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg>Arraste para girar</span>
+                </div>
             </div>
         </div>
-        <div class="car-controls" role="group" aria-label="Controles de inspeção do carro 3D">
-            <span class="car-controls-title">Inspeção</span>
-            <button type="button" data-car-cmd="wire" aria-pressed="false">Wireframe</button>
-            <button type="button" data-car-cmd="explode" aria-pressed="false">Exploded</button>
-            <button type="button" data-car-cmd="drs" aria-pressed="false">DRS</button>
-            <button type="button" data-car-cmd="wind" aria-pressed="false">Túnel de vento</button>
-            <button type="button" data-car-cmd="heat" aria-pressed="false">Heatmap</button>
-            <span class="car-controls-hint">Arraste para girar</span>
-        </div>
+
+        <p class="hero-rail" aria-hidden="true">Laravel <i></i> TypeScript <i></i> Unity <i></i> Docker <i></i> Linux</p>
+        <a class="hero-scroll" href="#about" aria-label="Rolar para a próxima seção"><span>Scroll</span><i aria-hidden="true"></i></a>
     </section>
 
     <div class="marquee" aria-hidden="true">
@@ -136,17 +214,23 @@
         </div>
     </div>
 
-    <section id="about" class="section">
-        <div class="container">
-            <span class="section-label"><b>01</b>Sobre</span>
-            <h2 class="section-title">Quem sou</h2>
+    <section id="about" class="scene scene-about">
+        <div class="scene-wrap">
+            <header class="scene-head">
+                <span class="scene-index" aria-hidden="true">01</span>
+                <span class="scene-kicker">Setor 1 // Piloto</span>
+                <h2 class="scene-title" data-reveal>
+                    <span class="line"><span>Quem</span></span>
+                    <span class="line"><span class="outline">sou</span></span>
+                </h2>
+            </header>
             <div class="about-content">
                 <div class="terminal">
                     <div class="terminal-header" aria-hidden="true">
                         <span class="terminal-dot dot-red"></span>
                         <span class="terminal-dot dot-yellow"></span>
                         <span class="terminal-dot dot-green"></span>
-                        <span class="terminal-title">gabriel@ufu: ~/sobre</span>
+                        <span class="terminal-title"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg>gabriel@ufu: ~/sobre</span>
                     </div>
                     <div class="terminal-body">
                         <p class="terminal-line"><span class="terminal-prompt">gabriel@ufu:~$</span> cat sobre.txt</p>
@@ -172,16 +256,17 @@
                             <div><dt>Uptime</dt><dd>2+ anos de código</dd></div>
                             <div><dt>Stack</dt><dd>Laravel · TypeScript · Unity</dd></div>
                             <div><dt>Infra</dt><dd>Docker · Linux · Nginx</dd></div>
-                            <div><dt>Projetos</dt><dd>4 no GitHub</dd></div>
+                            <div><dt>Projetos</dt><dd>3 no GitHub</dd></div>
                             <div><dt>Café</dt><dd>&infin;</dd></div>
                         </dl>
                         <div class="term-console terminal-end">
                             <div class="term-log" id="term-log" aria-live="polite"></div>
                             <div class="term-chips">
-                                <button type="button" data-term="help">help</button>
-                                <button type="button" data-term="drs --open">drs --open</button>
-                                <button type="button" data-term="telemetry --heatmap">telemetry --heatmap</button>
-                                <button type="button" data-term="camera --top">camera --top</button>
+                                <button type="button" data-term="help"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>help</button>
+                                <button type="button" data-term="drs --open"><svg class="ic" aria-hidden="true"><use href="#i-chevrons-up"/></svg>drs --open</button>
+                                <button type="button" data-term="heatmap"><svg class="ic" aria-hidden="true"><use href="#i-thermo"/></svg>heatmap</button>
+                                <button type="button" data-term="explode"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg>explode</button>
+                                <button type="button" data-term="camera --top"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>camera --top</button>
                             </div>
                             <form class="term-input" id="term-form" autocomplete="off">
                                 <label class="terminal-prompt" for="term-cmd">gabriel@ufu:~$</label>
@@ -191,41 +276,35 @@
                     </div>
                 </div>
                 <div class="about-side">
-                    <figure class="driver-card">
+                    <div class="driver-wrap" id="driver-wrap">
+                        <figure class="driver-card">
                         <img src="assets/images/perfil.jpeg" alt="Foto de Gabriel Henrick sorrindo, de camisa polo preta" width="1024" height="1024" loading="lazy" decoding="async" />
                         <figcaption>
                             <span class="driver-name">Gabriel <b>Henrick</b></span>
-                            <span class="driver-meta">Uberlândia · BR</span>
+                            <span class="driver-meta"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Uberlândia · BR</span>
                         </figcaption>
                     </figure>
-                    <div class="about-stats">
-                        <div class="stat">
-                            <span class="stat-number">Full Stack</span>
-                            <span class="stat-label">Laravel & TS</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-number">VR/XR</span>
-                            <span class="stat-label">Unity & Meta SDK</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-number">DevOps</span>
-                            <span class="stat-label">Docker & Linux</span>
-                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="experience" class="section section-dark">
-        <div class="container">
-            <span class="section-label"><b>02</b>Experiência</span>
-            <h2 class="section-title">Formação & Trajetória</h2>
+    <section id="experience" class="scene scene-exp">
+        <div class="scene-wrap">
+            <header class="scene-head">
+                <span class="scene-index" aria-hidden="true">02</span>
+                <span class="scene-kicker">Setor 2 // Experiência</span>
+                <h2 class="scene-title" data-reveal>
+                    <span class="line"><span>Formação</span></span>
+                    <span class="line"><span class="outline">&amp; Trajetória</span></span>
+                </h2>
+            </header>
             <div class="timeline" id="timeline">
                 <div class="timeline-item">
                     <div class="timeline-marker" aria-hidden="true">S1</div>
                     <div class="timeline-content">
-                        <span class="timeline-date">2023 — 2027</span>
+                        <span class="timeline-date"><svg class="ic" aria-hidden="true"><use href="#i-cap"/></svg>2023 — 2027</span>
                         <h3>Engenharia da Computação</h3>
                         <p>Universidade Federal de Uberlândia (UFU)</p>
                     </div>
@@ -233,7 +312,7 @@
                 <div class="timeline-item">
                     <div class="timeline-marker" aria-hidden="true">S2</div>
                     <div class="timeline-content">
-                        <span class="timeline-date">2025 — Presente</span>
+                        <span class="timeline-date"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg>2025 — Presente</span>
                         <h3>Pesquisador — GRVA UFU</h3>
                         <p>Grupo de Realidade Virtual e Aumentada. Desenvolvimento de aplicações VR/XR com Unity e Meta SDK.</p>
                     </div>
@@ -241,7 +320,7 @@
                 <div class="timeline-item">
                     <div class="timeline-marker" aria-hidden="true">S3</div>
                     <div class="timeline-content">
-                        <span class="timeline-date">2024 — Presente</span>
+                        <span class="timeline-date"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>2024 — Presente</span>
                         <h3>Full Stack Developer</h3>
                         <p>Desenvolvimento web com Laravel e TypeScript. Infraestrutura com Docker e servidores Linux.</p>
                     </div>
@@ -250,128 +329,170 @@
         </div>
     </section>
 
-    <section id="skills" class="section">
-        <div class="container">
-            <span class="section-label"><b>03</b>Skills</span>
-            <h2 class="section-title">Tecnologias & Ferramentas</h2>
-            <div class="skills-grid">
-                <div class="skill-category">
-                    <h3>Backend</h3>
-                    <div class="skill-items">
-                        <span class="skill-tag">Laravel</span>
-                        <span class="skill-tag">PHP</span>
-                        <span class="skill-tag">REST APIs</span>
-                        <span class="skill-tag">MySQL</span>
-                        <span class="skill-tag">PostgreSQL</span>
+    <!-- Skills: cena fixada (sticky). O scroll troca a categoria ativa e o enquadramento do carro -->
+    <section id="skills" class="scene scene-skills">
+        <div class="skills-track" id="skills-track">
+            <div class="skills-stage">
+                <header class="scene-head">
+                    <span class="scene-index" aria-hidden="true">03</span>
+                    <span class="scene-kicker">Setor 3 // Mapa do motor</span>
+                    <h2 class="scene-title" data-reveal>
+                        <span class="line"><span>Tecnologias</span></span>
+                        <span class="line"><span class="outline">&amp; Ferramentas</span></span>
+                    </h2>
+                </header>
+
+                <ol class="skills-list" id="skills-list">
+                    <li class="skill-row is-active" data-skill="backend">
+                        <span class="skill-num" aria-hidden="true">01<svg class="ic" aria-hidden="true"><use href="#i-server"/></svg></span>
+                        <div class="skill-body">
+                            <h3>Backend</h3>
+                            <div class="skill-items">
+                                <span class="skill-tag">Laravel</span>
+                                <span class="skill-tag">PHP</span>
+                                <span class="skill-tag">REST APIs</span>
+                                <span class="skill-tag">MySQL</span>
+                                <span class="skill-tag">PostgreSQL</span>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="skill-row" data-skill="frontend">
+                        <span class="skill-num" aria-hidden="true">02<svg class="ic" aria-hidden="true"><use href="#i-layout"/></svg></span>
+                        <div class="skill-body">
+                            <h3>Frontend</h3>
+                            <div class="skill-items">
+                                <span class="skill-tag">TypeScript</span>
+                                <span class="skill-tag">JavaScript</span>
+                                <span class="skill-tag">React</span>
+                                <span class="skill-tag">HTML/CSS</span>
+                                <span class="skill-tag">Tailwind</span>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="skill-row" data-skill="vr">
+                        <span class="skill-num" aria-hidden="true">03<svg class="ic" aria-hidden="true"><use href="#i-headset"/></svg></span>
+                        <div class="skill-body">
+                            <h3>VR/XR</h3>
+                            <div class="skill-items">
+                                <span class="skill-tag">Unity</span>
+                                <span class="skill-tag">C#</span>
+                                <span class="skill-tag">Meta SDK</span>
+                                <span class="skill-tag">XR Interaction</span>
+                                <span class="skill-tag">OpenXR</span>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="skill-row" data-skill="devops">
+                        <span class="skill-num" aria-hidden="true">04<svg class="ic" aria-hidden="true"><use href="#i-infinity"/></svg></span>
+                        <div class="skill-body">
+                            <h3>DevOps &amp; Infra</h3>
+                            <div class="skill-items">
+                                <span class="skill-tag">Docker</span>
+                                <span class="skill-tag">Linux</span>
+                                <span class="skill-tag">Nginx</span>
+                                <span class="skill-tag">AWS</span>
+                                <span class="skill-tag">CI/CD</span>
+                            </div>
+                        </div>
+                    </li>
+                </ol>
+
+                <p class="skills-counter" aria-hidden="true"><b id="skills-cur">01</b> / 04</p>
+            </div>
+
+            <!-- Marcadores de passo: cada um ocupa 100vh de scroll e aciona uma pose do carro -->
+            <div class="skills-steps" aria-hidden="true">
+                <i data-skill-step="0"></i><i data-skill-step="1"></i><i data-skill-step="2"></i><i data-skill-step="3"></i>
+            </div>
+        </div>
+    </section>
+
+    <!-- Projetos: trilho horizontal dentro de uma cena fixada (desktop); carrossel no mobile -->
+    <section id="projects" class="scene scene-projects">
+        <div class="proj-track" id="proj-track">
+            <div class="proj-stage">
+                <header class="scene-head">
+                    <span class="scene-index" aria-hidden="true">04</span>
+                    <span class="scene-kicker">Setor 4 // Grid de largada</span>
+                    <h2 class="scene-title" data-reveal>
+                        <span class="line"><span>Trabalhos</span></span>
+                        <span class="line"><span class="outline">Recentes</span></span>
+                    </h2>
+                </header>
+
+                <div class="proj-viewport">
+                    <div class="grid-list proj-rail" id="proj-rail">
+                        <article class="proj-card" data-case-row="grva-frontend">
+                            <span class="proj-pos" aria-hidden="true">P1</span>
+                            <span class="grid-badge"><svg class="ic" aria-hidden="true"><use href="#i-layout"/></svg>2025 // Frontend</span>
+                            <h3><a href="https://github.com/GabrielHenrick-deep/grva-site-frontend" target="_blank" rel="noopener noreferrer">GRVA Site — Frontend</a></h3>
+                            <p>Interface moderna e responsiva do GRVA UFU. Construída com TypeScript e React para o grupo de pesquisa.</p>
+                            <ul class="grid-tags" aria-label="Tecnologias"><li>TypeScript</li><li>React</li></ul>
+                            <div class="grid-actions">
+                                <button type="button" class="grid-case" data-case="grva-frontend" aria-haspopup="dialog">Case study <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                                <a href="https://github.com/GabrielHenrick-deep/grva-site-frontend" target="_blank" rel="noopener noreferrer" class="grid-link" aria-label="Código-fonte de GRVA Site — Frontend"><i class="bi" aria-hidden="true" style="--src:url('https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/github.svg')"></i>Código <svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
+                            </div>
+                        </article>
+                        <article class="proj-card" data-case-row="parkingai">
+                            <span class="proj-pos" aria-hidden="true">P2</span>
+                            <span class="grid-badge"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>2025 // Visão computacional</span>
+                            <h3><a href="https://github.com/GabrielHenrick-deep/ParkingAI" target="_blank" rel="noopener noreferrer">ParkingAI</a></h3>
+                            <p>Sistema inteligente de estacionamento com visão computacional e machine learning para detecção e gerenciamento de vagas.</p>
+                            <ul class="grid-tags" aria-label="Tecnologias"><li>Java</li><li>AI</li></ul>
+                            <div class="grid-actions">
+                                <button type="button" class="grid-case" data-case="parkingai" aria-haspopup="dialog">Case study <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                                <a href="https://github.com/GabrielHenrick-deep/ParkingAI" target="_blank" rel="noopener noreferrer" class="grid-link" aria-label="Código-fonte de ParkingAI"><i class="bi" aria-hidden="true" style="--src:url('https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/github.svg')"></i>Código <svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
+                            </div>
+                        </article>
+                        <article class="proj-card" data-case-row="hackatonufu">
+                            <span class="proj-pos" aria-hidden="true">P3</span>
+                            <span class="grid-badge"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>2025 // Hackathon</span>
+                            <h3><a href="https://github.com/GabrielHenrick-deep/HackatonUFU" target="_blank" rel="noopener noreferrer">HackatonUFU</a></h3>
+                            <p>Aplicação web desenvolvida durante hackathon na UFU. Solução de desafio acadêmico com TypeScript.</p>
+                            <ul class="grid-tags" aria-label="Tecnologias"><li>TypeScript</li><li>React</li></ul>
+                            <div class="grid-actions">
+                                <button type="button" class="grid-case" data-case="hackatonufu" aria-haspopup="dialog">Case study <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                                <a href="https://github.com/GabrielHenrick-deep/HackatonUFU" target="_blank" rel="noopener noreferrer" class="grid-link" aria-label="Código-fonte de HackatonUFU"><i class="bi" aria-hidden="true" style="--src:url('https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/github.svg')"></i>Código <svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
+                            </div>
+                        </article>
                     </div>
                 </div>
-                <div class="skill-category">
-                    <h3>Frontend</h3>
-                    <div class="skill-items">
-                        <span class="skill-tag">TypeScript</span>
-                        <span class="skill-tag">JavaScript</span>
-                        <span class="skill-tag">React</span>
-                        <span class="skill-tag">HTML/CSS</span>
-                        <span class="skill-tag">Tailwind</span>
-                    </div>
-                </div>
-                <div class="skill-category">
-                    <h3>VR/XR</h3>
-                    <div class="skill-items">
-                        <span class="skill-tag">Unity</span>
-                        <span class="skill-tag">C#</span>
-                        <span class="skill-tag">Meta SDK</span>
-                        <span class="skill-tag">XR Interaction</span>
-                        <span class="skill-tag">OpenXR</span>
-                    </div>
-                </div>
-                <div class="skill-category">
-                    <h3>DevOps & Infra</h3>
-                    <div class="skill-items">
-                        <span class="skill-tag">Docker</span>
-                        <span class="skill-tag">Linux</span>
-                        <span class="skill-tag">Nginx</span>
-                        <span class="skill-tag">AWS</span>
-                        <span class="skill-tag">CI/CD</span>
-                    </div>
+
+                <div class="proj-progress" aria-hidden="true">
+                    <span class="proj-count"><b id="proj-cur">01</b> / 03</span>
+                    <span class="proj-bar"><i id="proj-bar"></i></span>
+                    <span class="proj-hint">Role para correr o grid</span>
                 </div>
             </div>
         </div>
     </section>
 
-    <section id="projects" class="section section-dark">
-        <div class="container">
-            <span class="section-label"><b>04</b>Projetos</span>
-            <h2 class="section-title">Trabalhos Recentes</h2>
-            <div class="grid-list">
-                <article class="grid-row">
-                    <span class="grid-pos" aria-hidden="true">P1</span>
-                    <div class="grid-main">
-                        <span class="grid-badge">2025 // Backend</span>
-                        <h3><a href="https://github.com/GabrielHenrick-deep/grva-site-backend" target="_blank" rel="noopener noreferrer">GRVA Site — Backend</a></h3>
-                        <p>API RESTful do site do Grupo de Realidade Virtual e Aumentada da UFU. Gerenciamento de conteúdo com Laravel.</p>
-                        <ul class="grid-tags" aria-label="Tecnologias"><li>Laravel</li><li>PHP</li></ul>
-                    </div>
-                    <a href="https://github.com/GabrielHenrick-deep/grva-site-backend" target="_blank" rel="noopener noreferrer" class="grid-link" aria-label="Código-fonte de GRVA Site — Backend">Código <span aria-hidden="true">&rarr;</span></a>
-                </article>
-                <article class="grid-row">
-                    <span class="grid-pos" aria-hidden="true">P2</span>
-                    <div class="grid-main">
-                        <span class="grid-badge">2025 // Frontend</span>
-                        <h3><a href="https://github.com/GabrielHenrick-deep/grva-site-frontend" target="_blank" rel="noopener noreferrer">GRVA Site — Frontend</a></h3>
-                        <p>Interface moderna e responsiva do GRVA UFU. Construída com TypeScript e React para o grupo de pesquisa.</p>
-                        <ul class="grid-tags" aria-label="Tecnologias"><li>TypeScript</li><li>React</li></ul>
-                    </div>
-                    <a href="https://github.com/GabrielHenrick-deep/grva-site-frontend" target="_blank" rel="noopener noreferrer" class="grid-link" aria-label="Código-fonte de GRVA Site — Frontend">Código <span aria-hidden="true">&rarr;</span></a>
-                </article>
-                <article class="grid-row">
-                    <span class="grid-pos" aria-hidden="true">P3</span>
-                    <div class="grid-main">
-                        <span class="grid-badge">2025 // Visão computacional</span>
-                        <h3><a href="https://github.com/GabrielHenrick-deep/ParkingAI" target="_blank" rel="noopener noreferrer">ParkingAI</a></h3>
-                        <p>Sistema inteligente de estacionamento com visão computacional e machine learning para detecção e gerenciamento de vagas.</p>
-                        <ul class="grid-tags" aria-label="Tecnologias"><li>Java</li><li>AI</li></ul>
-                    </div>
-                    <a href="https://github.com/GabrielHenrick-deep/ParkingAI" target="_blank" rel="noopener noreferrer" class="grid-link" aria-label="Código-fonte de ParkingAI">Código <span aria-hidden="true">&rarr;</span></a>
-                </article>
-                <article class="grid-row">
-                    <span class="grid-pos" aria-hidden="true">P4</span>
-                    <div class="grid-main">
-                        <span class="grid-badge">2025 // Hackathon</span>
-                        <h3><a href="https://github.com/GabrielHenrick-deep/HackatonUFU" target="_blank" rel="noopener noreferrer">HackatonUFU</a></h3>
-                        <p>Aplicação web desenvolvida durante hackathon na UFU. Solução de desafio acadêmico com TypeScript.</p>
-                        <ul class="grid-tags" aria-label="Tecnologias"><li>TypeScript</li><li>React</li></ul>
-                    </div>
-                    <a href="https://github.com/GabrielHenrick-deep/HackatonUFU" target="_blank" rel="noopener noreferrer" class="grid-link" aria-label="Código-fonte de HackatonUFU">Código <span aria-hidden="true">&rarr;</span></a>
-                </article>
-            </div>
-        </div>
-    </section>
-
-    <section id="contact" class="section">
-        <div class="container">
-            <span class="section-label"><b>05</b>Contato</span>
-            <h2 class="section-title">Vamos conversar</h2>
+    <section id="contact" class="scene scene-contact">
+        <div class="scene-wrap">
+            <header class="scene-head">
+                <span class="scene-index" aria-hidden="true">05</span>
+                <span class="scene-kicker">Setor 5 // Pit lane</span>
+                <h2 class="scene-title scene-title--xl" data-reveal>
+                    <span class="line"><span>Vamos</span></span>
+                    <span class="line"><span class="outline">conversar</span></span>
+                </h2>
+            </header>
             <p class="contact-desc">
                 Tem um projeto em mente? Quer discutir VR, DevOps ou trocar uma ideia?
                 Me manda uma mensagem!
             </p>
             <div class="contact-links">
-                <a href="https://www.linkedin.com/in/gabriel-henrick-ribeiro-de-sousa-a235a02b9/" target="_blank" rel="noopener noreferrer" class="contact-card">
-                    <span class="contact-icon">in</span>
-                    <span>LinkedIn</span>
+                <a href="https://www.linkedin.com/in/gabriel-henrick-ribeiro-de-sousa-a235a02b9/" target="_blank" rel="noopener noreferrer" class="contact-row">
+                    <span class="contact-icon"><i class="bi" aria-hidden="true" style="--src:url('https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/linkedin.svg')"></i></span><span class="contact-name">LinkedIn</span><span class="contact-arrow" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
                 </a>
-                <a href="https://github.com/GabrielHenrick-deep" target="_blank" rel="noopener noreferrer" class="contact-card">
-                    <span class="contact-icon">GH</span>
-                    <span>GitHub</span>
+                <a href="https://github.com/GabrielHenrick-deep" target="_blank" rel="noopener noreferrer" class="contact-row">
+                    <span class="contact-icon"><i class="bi" aria-hidden="true" style="--src:url('https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/github.svg')"></i></span><span class="contact-name">GitHub</span><span class="contact-arrow" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
                 </a>
-                <a href="mailto:gabrielhrsdev@gmail.com" class="contact-card">
-                    <span class="contact-icon">@</span>
-                    <span>Email</span>
+                <a href="mailto:gabrielhrsdev@gmail.com" class="contact-row">
+                    <span class="contact-icon"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="contact-name">Email</span><span class="contact-arrow" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
                 </a>
-                <button type="button" class="contact-card contact-copy" data-copy="gabrielhrsdev@gmail.com">
-                    <span class="contact-icon" aria-hidden="true">&#x2398;</span>
-                    <span class="copy-label">Copiar e-mail</span>
+                <button type="button" class="contact-row contact-copy" data-copy="gabrielhrsdev@gmail.com">
+                    <span class="contact-icon" aria-hidden="true"><svg class="ic ic-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ic ic-done" aria-hidden="true"><use href="#i-check"/></svg></span><span class="contact-name copy-label">Copiar e-mail</span><span class="contact-arrow" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
                 </button>
                 <span class="sr-only" id="copy-status" aria-live="polite"></span>
             </div>
@@ -380,12 +501,43 @@
 
     <footer class="footer">
         <div class="container footer-content">
+            <div class="footer-social">
+                <a href="https://github.com/GabrielHenrick-deep" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="bi" aria-hidden="true" style="--src:url('https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/github.svg')"></i></a>
+                <a href="https://www.linkedin.com/in/gabriel-henrick-ribeiro-de-sousa-a235a02b9/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="bi" aria-hidden="true" style="--src:url('https://cdn.jsdelivr.net/npm/simple-icons@11.14.0/icons/linkedin.svg')"></i></a>
+                <a href="mailto:gabrielhrsdev@gmail.com" aria-label="Enviar e-mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></a>
+            </div>
             <p>&copy; <span id="current-year">2026</span> Gabriel Henrick. Feito com &#9829; e c&oacute;digo.</p>
             <p class="footer-quote">“Se você não vai mais em busca de um espaço que existe, você não é mais um piloto de corrida.” — Ayrton Senna</p>
         </div>
     </footer>
 
-    <script src="js/script.js?v=20261123"></script>
-    <script type="module" src="js/scene.js?v=20261123"></script>
+    <!-- Case study: drawer de telemetria técnica (js/cases.js) -->
+    <div class="case-drawer" id="case-drawer" role="dialog" aria-modal="true" aria-labelledby="case-title" hidden>
+        <div class="case-backdrop" data-case-close></div>
+        <article class="case-panel" tabindex="-1">
+            <header class="case-head">
+                <div>
+                    <span class="case-eyebrow" id="case-eyebrow"></span>
+                    <h3 id="case-title"></h3>
+                </div>
+                <button type="button" class="case-close" data-case-close aria-label="Fechar case study"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </header>
+            <div class="case-body" id="case-body"></div>
+        </article>
+    </div>
+
+    <!-- Telemetria WebGL (FPS / draw calls) e Modo Performance -->
+    <div class="perf-hud" id="perf-hud" role="group" aria-label="Telemetria WebGL">
+        <span class="perf-stat"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg><b id="hud-fps">--</b> FPS</span>
+        <span class="perf-stat perf-extra"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><b id="hud-calls">--</b> DC</span>
+        <span class="perf-stat perf-extra"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg><b id="hud-tris">--</b> TRI</span>
+        <button type="button" class="perf-toggle" id="perf-toggle" aria-label="Modo performance" aria-pressed="false" title="Reduz resolução, reflexos e movimento"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg><span class="perf-label">Modo performance</span></button>
+    </div>
+
+    <script src="js/script.js?v=20261205"></script>
+    <script type="module" src="js/scene.js?v=20261205"></script>
+    <script src="js/icons.js?v=20261205" defer></script>
+    <script type="module" src="js/cases.js?v=20261205"></script>
+    <script src="js/scenes.js?v=20261205" defer></script>
 </body>
 </html>

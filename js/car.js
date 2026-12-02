@@ -518,6 +518,16 @@ const VIEWS = {
 
 const ease = (t) => t * t * (3 - 2 * t);
 
+// Pontos de ancoragem (espaço local do carro) usados pelas anotações 3D
+export const ANCHORS = [
+    { id: 'frontend', local: [0, 0.2, 3.05] },
+    { id: 'backend', local: [0, 0.8, -0.8] },
+    { id: 'vr', local: [0, 0.87, 0.95] },
+    { id: 'devops', local: [0, 1.02, -2.5] },
+];
+
+const RIM_INTENSITY = 40;
+
 export function createCarStage(renderer, RoomEnvironment) {
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -530,11 +540,13 @@ export function createCarStage(renderer, RoomEnvironment) {
     key.position.set(-4, 6, 5);
     scene.add(key);
 
-    const rimA = new THREE.PointLight(0xffc400, 40, 0, 2);
-    const rimB = new THREE.PointLight(0xff6a1a, 40, 0, 2);
-    scene.add(rimA, rimB);
+    // Rim lights em âmbar: ficam no espaço do root (seguem o carro, não giram com ele)
+    // e reagem ao cursor em update()
+    const rimA = new THREE.PointLight(0xffc400, RIM_INTENSITY, 0, 2);
+    const rimB = new THREE.PointLight(0xff6a1a, RIM_INTENSITY, 0, 2);
 
     const root = new THREE.Group();
+    root.add(rimA, rimB);
     const turntable = new THREE.Group();
     const { car, wheels, rainLight, drsFlap, parts } = createF1Car();
     const wind = createWindTunnel();
@@ -556,10 +568,33 @@ export function createCarStage(renderer, RoomEnvironment) {
     const anim = { explode: 0, drs: 0, wind: 0 };
     const drag = { yaw: 0, pitch: 0, active: false };
 
+    // "Fantasma": opacidade global do carro + modo blueprint (wireframe) automático por seção.
+    // transparent fica sempre true: alternar a flag mudaria a chave do programa e recompilaria shaders.
+    const baseOpacity = new Map();
+    const fadeMats = new Set([...Object.values(MAT), ...Object.values(WIRE)]);
+    for (const m of fadeMats) {
+        baseOpacity.set(m, m.opacity);
+        m.transparent = true;
+    }
+    const shadowMat = car.children.find((o) => o.userData.keep)?.material;
+    const look = { wire: false, alpha: 1 };
+
+    function applyAlpha(a) {
+        if (Math.abs(a - look.alpha) < 0.004) return;
+        look.alpha = a;
+        const solid = a >= 0.995;
+        for (const m of fadeMats) {
+            m.opacity = baseOpacity.get(m) * a;
+            m.depthWrite = solid;
+        }
+        if (shadowMat) shadowMat.opacity = a;
+    }
+
     function applyMaterials() {
+        const wire = state.wire || look.wire;
         for (const m of meshes) {
             const orig = m.userData.mat;
-            if (state.wire) {
+            if (wire) {
                 m.material = orig === MAT.accent || orig === MAT.helmet ? WIRE.accent
                     : orig === MAT.tyre || orig === MAT.rim ? WIRE.dim : WIRE.main;
             } else if (state.heat && m.userData.heat) {
@@ -594,15 +629,29 @@ export function createCarStage(renderer, RoomEnvironment) {
         state,
         drag,
         command,
-        // drive: { x, y, yaw, wobble, spin } calculado pelo scroll em scene.js
+        // drive: { x, y, yaw, wobble, spin, scale, opacity, blueprint, rim } vem da coreografia (scene.js)
         update(t, mouse, drive, dt = 1 / 60, instant = false) {
             const step = (cur, target, rate) => (instant ? target : cur + (target - cur) * (1 - Math.pow(1 - rate, dt * 60)));
 
+            // Rim lights atrás do carro, deslocadas pelo cursor (mouse: -1..1, y positivo p/ baixo)
             const a = t * 0.35;
-            rimA.position.set(Math.cos(a) * 5, 2.2, Math.sin(a) * 5 - 1);
-            rimB.position.set(Math.cos(a + Math.PI) * 5, 1.6, Math.sin(a + Math.PI) * 5 - 1);
+            const energy = 0.75 + Math.min(Math.hypot(mouse.x, mouse.y), 1) * 0.5;
+            rimA.position.set(-3.4 + mouse.x * 2.6 + Math.sin(a) * 0.4, 1.7 - mouse.y * 1.2, -2.6 + mouse.y);
+            rimB.position.set(3.4 + mouse.x * 2.6 + Math.cos(a) * 0.4, 1.4 - mouse.y * 1.2, -2.6 - mouse.y);
+            rimA.intensity = rimB.intensity = RIM_INTENSITY * drive.rim * energy;
+
             root.position.x = drive.x;
             root.position.y = drive.y;
+            root.scale.setScalar(drive.scale);
+
+            // Blueprint: troca para wireframe no ponto médio; a opacidade mergulha ali (dissolve, sem "pop")
+            const wire = drive.blueprint > 0.5;
+            if (wire !== look.wire) {
+                look.wire = wire;
+                applyMaterials();
+            }
+            const swap = Math.abs(drive.blueprint * 2 - 1);
+            applyAlpha(drive.opacity * (0.2 + 0.8 * swap));
 
             // Orientação: pose do scroll ou vista escolhida, mais o arraste do usuário
             if (!drag.active) {
@@ -631,7 +680,7 @@ export function createCarStage(renderer, RoomEnvironment) {
             anim.wind = step(anim.wind, state.wind ? 1 : 0, 0.08);
             wind.visible = anim.wind > 0.01;
             const wu = wind.material.uniforms;
-            wu.uOpacity.value = anim.wind;
+            wu.uOpacity.value = anim.wind * look.alpha;
             wu.uTime.value = t;
             wu.uSpeed.value = step(wu.uSpeed.value, 0.28 + Math.min(Math.abs(mouse.x) + Math.abs(mouse.y), 1) * 0.35, 0.05);
             wu.uDrift.value = step(wu.uDrift.value, mouse.x * 0.6, 0.05);
@@ -640,6 +689,39 @@ export function createCarStage(renderer, RoomEnvironment) {
 
             // Luz de chuva pisca como no carro real
             rainLight.visible = Math.floor(t * 4) % 2 === 0;
+        },
+        // Com pós-processamento (HDR) a luz traseira ganha energia extra para alimentar o bloom
+        setHdr(on) {
+            MAT.rainLight.color.setHex(0xff2020).multiplyScalar(on ? 3.5 : 1);
+        },
+        // Renderiza com look temporário (PiP: sólido e opaco mesmo com o carro "fantasma" na página)
+        withOverride({ solid = false, yaw } = {}, fn) {
+            const saved = { wire: look.wire, alpha: look.alpha, yaw: turntable.rotation.y };
+            if (solid) {
+                look.wire = false;
+                applyMaterials();
+                applyAlpha(1);
+            }
+            if (yaw !== undefined) turntable.rotation.y = yaw;
+            try {
+                fn();
+            } finally {
+                turntable.rotation.y = saved.yaw;
+                if (solid) {
+                    look.wire = saved.wire;
+                    applyMaterials();
+                    applyAlpha(saved.alpha);
+                }
+            }
+        },
+        // Libera GPU: geometrias, texturas e materiais (MAT/WIRE/HEAT são compartilhados no módulo)
+        dispose() {
+            scene.traverse((o) => {
+                if (o.geometry) o.geometry.dispose();
+            });
+            for (const m of new Set([...fadeMats, HEAT, BRAKE, wind.material])) m.dispose();
+            if (shadowMat?.map) shadowMat.map.dispose();
+            scene.environment?.dispose();
         },
     };
 }

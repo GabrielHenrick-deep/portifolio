@@ -1,0 +1,222 @@
+/* Ícones e microinterações de UI — carregado depois de scenes.css */
+
+.ic {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.2em;
+}
+
+.ic-lg { width: 1.6em; height: 1.6em; }
+
+/* Logos de marca: máscara colorida pelo currentColor (some em silêncio se o CDN falhar) */
+.bi {
+    display: inline-block;
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.18em;
+    background: currentColor;
+    -webkit-mask: var(--src) center / contain no-repeat;
+    mask: var(--src) center / contain no-repeat;
+}
+
+.skill-tag,
+.grid-tags li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.skill-tag .bi,
+.grid-tags .bi,
+.skill-tag .ic,
+.grid-tags .ic { opacity: 0.85; }
+
+/* Foco visível e consistente em tudo que é interativo */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* ================================ Navegação ================================ */
+
+.nav-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-links a .ic {
+    width: 1em;
+    height: 1em;
+    opacity: 0.6;
+    transition: opacity 0.2s, color 0.2s, transform 0.3s;
+}
+
+.nav-links a:hover .ic,
+.nav-links a.active .ic { opacity: 1; color: var(--accent); transform: translateY(-1px); }
+
+.mobile-toggle .ic { width: 1.5em; height: 1.5em; }
+.mobile-toggle .ic-menu { display: block; margin: auto; }
+.mobile-toggle .ic-close { display: none; margin: auto; }
+.mobile-toggle[aria-expanded="true"] .ic-menu { display: none; }
+.mobile-toggle[aria-expanded="true"] .ic-close { display: block; }
+
+.back-to-top { display: grid; place-items: center; }
+.back-to-top .ic { width: 1.4em; height: 1.4em; transition: transform 0.25s; }
+.back-to-top:hover .ic { transform: translateY(-3px); }
+
+/* ================================== Botões ================================== */
+
+.btn > span { display: inline-flex; align-items: center; gap: 10px; }
+.btn .ic { width: 1.15em; height: 1.15em; transition: transform 0.3s; }
+.btn:hover .ic { transform: translateX(4px); }
+
+/* ============================ Inspeção do carro ============================ */
+
+.car-controls button { display: inline-flex; align-items: center; gap: 7px; }
+.car-controls button .ic { width: 1.05em; height: 1.05em; }
+.car-controls-hint { display: inline-flex; align-items: center; gap: 6px; }
+.car-controls-hint .ic { width: 1em; height: 1em; }
+
+/* ================================= Terminal ================================= */
+
+.terminal-title { display: inline-flex; align-items: center; gap: 6px; }
+.terminal-title .ic { width: 1em; height: 1em; }
+
+.term-chips button { display: inline-flex; align-items: center; gap: 6px; }
+.term-chips button .ic { width: 1em; height: 1em; }
+
+/* ================================== Sobre ================================== */
+
+.driver-meta { display: inline-flex; align-items: center; gap: 6px; }
+.driver-meta .ic { width: 1em; height: 1em; color: var(--accent); }
+
+/* ============================== Experiência ============================== */
+
+.timeline-date { display: inline-flex; align-items: center; gap: 8px; }
+.timeline-date .ic { width: 1.05em; height: 1.05em; color: var(--accent); }
+
+/* ================================== Skills ================================== */
+
+.skill-num { display: grid; justify-items: start; gap: 8px; }
+.skill-num .ic { width: 1.5rem; height: 1.5rem; opacity: 0.8; }
+.skill-row.is-active .skill-num .ic { opacity: 1; }
+
+/* ================================= Projetos ================================= */
+
+.grid-badge { display: inline-flex; align-items: center; gap: 7px; }
+.grid-badge .ic { width: 1em; height: 1em; color: var(--team, var(--accent)); }
+
+.grid-case, .grid-link { display: inline-flex; align-items: center; gap: 8px; }
+.grid-case .ic, .grid-link .ic, .grid-link .bi { width: 1.05em; height: 1.05em; transition: transform 0.25s; }
+.grid-case:hover .ic { transform: rotate(90deg); }
+.grid-link:hover .ic { transform: translate(2px, -2px); }
+
+/* Dica de interação no cartão */
+.proj-card::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2px;
+    background: var(--team);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-out);
+}
+.proj-card:hover::after { transform: scaleX(1); }
+
+/* ================================== Contato ================================== */
+
+.contact-row .contact-icon {
+    display: grid;
+    place-items: center;
+    width: 1.4em;
+    height: 1.4em;
+    font-size: clamp(1.4rem, 3vw, 2.1rem);
+}
+
+.contact-row .contact-icon .bi,
+.contact-row .contact-icon .ic { width: 1em; height: 1em; }
+
+/* Copiar: troca para "check" ao copiar */
+.contact-copy .ic-done { display: none; }
+.contact-copy.copied .ic-copy { display: none; }
+.contact-copy.copied .ic-done { display: block; }
+
+.contact-arrow { display: grid; place-items: center; }
+.contact-arrow .ic { width: 1em; height: 1em; }
+
+.footer-social { display: flex; justify-content: center; gap: 12px; margin-bottom: 18px; }
+
+.footer-social a {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+    transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.25s;
+}
+
+.footer-social a:hover { color: #0a0b0d; background: var(--accent); border-color: var(--accent); transform: translateY(-3px); }
+.footer-social .bi, .footer-social .ic { width: 18px; height: 18px; }
+
+/* ============================== HUD de telemetria ============================== */
+
+.perf-stat { display: inline-flex; align-items: center; gap: 5px; }
+.perf-stat .ic { width: 0.95em; height: 0.95em; color: var(--accent); }
+.perf-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.perf-toggle .ic { width: 1em; height: 1em; }
+
+/* ============================== Case study (drawer) ============================== */
+
+.case-close { display: grid; place-items: center; }
+.case-close .ic { width: 1.3rem; height: 1.3rem; }
+
+.case-body h4 { display: flex; align-items: center; gap: 10px; }
+.case-body h4 .ic { width: 1.1em; height: 1.1em; }
+
+.case-layer h5 { display: flex; align-items: center; gap: 8px; }
+.case-layer h5 .ic { width: 1.15em; height: 1.15em; color: var(--accent); }
+
+.case-node-name { display: flex; align-items: center; gap: 8px; }
+.case-node-name .bi, .case-node-name .ic { width: 1em; height: 1em; color: var(--accent); }
+.case-node-name em { margin-left: auto; }
+
+.case-actions .btn > span { gap: 10px; }
+
+.case-media-empty .ic { width: 2.2rem; height: 2.2rem; color: var(--accent); }
+
+.case-highlights { list-style: none; padding-left: 0; }
+.case-highlights li { display: flex; gap: 10px; align-items: flex-start; }
+.case-highlights li .ic { margin-top: 0.2em; color: var(--accent); }
+
+/* Marquee: logos ao lado das palavras */
+.marquee-group span:not(.marquee-dot) { display: inline-flex; align-items: center; gap: 0.35em; }
+.marquee-group span:not(.marquee-dot) .bi,
+.marquee-group span:not(.marquee-dot) .ic { width: 0.8em; height: 0.8em; color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+    .btn:hover .ic, .nav-links a:hover .ic, .back-to-top:hover .ic { transform: none; }
+}
+
+/* Botão de menu: só aparece no breakpoint em que style.css o exibe */
+
+
+/* Contador das Skills não fica sob o botão de topo */
+.skills-counter { margin-right: 72px; }
+
+@media (max-width: 560px) {
+    .perf-label { display: none; }
+    .perf-toggle { padding: 6px 8px; }
+}

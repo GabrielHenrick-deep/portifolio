@@ -1,0 +1,830 @@
+/*
+ * Cenas imersivas — carregado depois de style.css.
+ * Cada seção é uma "cena" (setor da volta): tipografia gigante, o carro 3D como protagonista
+ * e rolagem que conduz a história (Skills fixada, Projetos em trilho horizontal).
+ */
+
+:root {
+    --pad: clamp(20px, 5vw, 72px);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ============================= Base das cenas ============================= */
+
+.scene {
+    position: relative;
+    padding: clamp(96px, 15vh, 170px) 0;
+}
+
+.scene-wrap {
+    position: relative;
+    width: min(1240px, 100% - var(--pad) * 2);
+    margin-inline: auto;
+}
+
+/* Fio âmbar que "abre" cada setor */
+.scene-about::before,
+.scene-exp::before,
+.scene-contact::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--pad);
+    width: min(320px, 40vw);
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+}
+
+.scene-head {
+    position: relative;
+    margin-bottom: clamp(32px, 7vh, 80px);
+}
+
+/* Número do setor, gigante e vazado, atrás do título */
+.scene-index {
+    position: absolute;
+    right: 0;
+    top: -0.12em;
+    font-family: var(--font-display);
+    font-size: clamp(9rem, 26vw, 24rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 0.8;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(255, 196, 0, 0.22);
+    pointer-events: none;
+    user-select: none;
+}
+
+.scene-kicker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.scene-kicker::before {
+    content: '';
+    width: 36px;
+    height: 1px;
+    background: var(--accent);
+}
+
+.scene-title {
+    position: relative;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(3.2rem, 10vw, 9.5rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 0.88;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+}
+
+.scene-title::after { content: none; }
+
+.scene-title--xl { font-size: clamp(3.6rem, 14vw, 14rem); }
+
+.scene-title .line {
+    display: block;
+    overflow: hidden;
+    padding: 0.04em 0.06em 0.1em 0;
+}
+
+.scene-title .line > span {
+    display: inline-block;
+    transition: transform 1s var(--ease-out);
+}
+
+.scene-title .line:nth-child(2) > span { transition-delay: 0.12s; }
+
+.scene-title .outline {
+    color: transparent;
+    -webkit-text-stroke: clamp(1px, 0.2vw, 3px) var(--text-primary);
+}
+
+/* Revelação por máscara (só com JS; sem JS o título aparece direto) */
+html.js [data-reveal] .line > span { transform: translateY(108%); }
+html.js [data-reveal].is-in .line > span { transform: none; }
+
+/* ================================== Hero ================================== */
+
+.hero {
+    display: block;
+    min-height: 100svh;
+    padding: 0;
+    overflow: hidden;
+}
+
+.hero::before { display: none; }
+
+/* O nome fica ABAIXO do canvas (z-index negativo): o carro passa na frente das letras */
+.hero .hero-name {
+    position: absolute;
+    top: clamp(100px, 15vh, 150px);
+    left: clamp(8px, 2.4vw, 44px);
+    z-index: -2;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(4.2rem, 17.5vw, 19rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 0.8;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
+    transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+    transition: transform 0.4s var(--ease-out);
+}
+
+.hn-line {
+    display: block;
+    white-space: nowrap;
+}
+
+.hn-solid {
+    background: linear-gradient(180deg, #ffffff 25%, #8a919c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.hn-outline {
+    padding-left: 0.5em;
+    color: transparent;
+    -webkit-text-stroke: clamp(1px, 0.22vw, 4px) rgba(236, 238, 241, 0.6);
+}
+
+.hero-ui {
+    position: relative;
+    z-index: 2;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(88px, 12vh, 124px) var(--pad) clamp(76px, 10vh, 96px);
+    pointer-events: none;
+}
+
+.hero-ui > * { pointer-events: none; }
+.hero-ui a,
+.hero-ui button { pointer-events: auto; }
+
+.hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 26px;
+}
+
+.hero-top .start-lights { margin: 0; }
+.hero-top .hero-badge { margin: 0; }
+
+.hero-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+}
+
+.hero-copy { max-width: 520px; pointer-events: auto; }
+
+.hero-copy .hero-subtitle {
+    margin: 0 0 8px;
+    text-align: left;
+    font-size: 1.1rem;
+}
+
+.hero-sep { margin: 0 6px; color: var(--text-secondary); }
+
+.hero-copy .hero-desc {
+    margin: 0 0 26px;
+    min-height: 1.6em;
+    text-align: left;
+}
+
+.hero-copy .hero-actions {
+    justify-content: flex-start;
+    margin-bottom: 0;
+}
+
+.hero .car-controls {
+    position: static;
+    display: flex;
+    max-width: 420px;
+    pointer-events: auto;
+}
+
+/* Trilho vertical com a stack, na lateral */
+.hero-rail {
+    position: absolute;
+    left: clamp(10px, 1.6vw, 26px);
+    bottom: 120px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+.hero-rail i {
+    width: 1px;
+    height: 22px;
+    background: var(--accent);
+}
+
+.hero-scroll {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    z-index: 3;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transform: translateX(-50%);
+}
+
+.hero-scroll i {
+    width: 1px;
+    height: 44px;
+    background: linear-gradient(var(--accent), transparent);
+    transform-origin: top;
+    animation: scroll-cue 1.8s var(--ease-out) infinite;
+}
+
+@keyframes scroll-cue {
+    0% { transform: scaleY(0); opacity: 1; }
+    60% { transform: scaleY(1); opacity: 1; }
+    100% { transform: scaleY(1); opacity: 0; }
+}
+
+/* Faixa de stack: letras maiores, alternando preenchido/vazado */
+.marquee { padding: 22px 0; }
+
+.marquee-group span:not(.marquee-dot) {
+    font-size: clamp(1.8rem, 5vw, 4.4rem);
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+}
+
+.marquee-group span:nth-child(4n + 3) {
+    color: transparent !important;
+    -webkit-text-stroke: 1px var(--text-primary);
+}
+
+.marquee-group .marquee-dot { font-size: clamp(1.4rem, 3vw, 2.6rem); }
+
+/* ================================== Sobre ================================== */
+
+.scene-about .about-content { gap: clamp(28px, 4vw, 64px); }
+
+/* Foto ao lado do terminal: ocupa a coluna inteira, proporção fixa, fica visível enquanto o terminal rola */
+.scene-about .about-content {
+    grid-template-columns: 1fr;
+    align-items: start;
+}
+
+@media (min-width: 960px) {
+    .scene-about .about-content { grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); }
+}
+
+.scene-about .about-side {
+    display: block;
+    align-self: start;
+}
+
+.driver-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+    transform-style: preserve-3d;
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.25s var(--ease-out);
+    will-change: transform;
+}
+
+.scene-about .driver-card {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: 4 / 5;
+}
+
+.scene-about .driver-card img {
+    height: 100%;
+    object-position: 50% 22%;
+}
+
+/* nome e local empilhados à esquerda */
+.scene-about .driver-card figcaption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+/* brilho que acompanha o cursor */
+.scene-about .driver-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, 0.16), transparent 55%);
+    opacity: var(--glare, 0);
+    transition: opacity 0.3s;
+    pointer-events: none;
+}
+
+@media (min-width: 960px) {
+    .scene-about .about-side {
+        position: sticky;
+        top: 104px;
+    }
+}
+
+@media (max-width: 959px) {
+    .driver-wrap { max-width: min(420px, 100%); }
+}
+
+/* ============================== Experiência =============================== */
+
+.scene-exp .timeline-content {
+    background: rgba(12, 13, 16, 0.55);
+}
+
+.scene-exp .timeline-content h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.scene-exp .timeline-date {
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+}
+
+/* =========================== Skills (cena fixada) =========================== */
+
+.scene-skills { padding: 0; }
+
+.skills-track { position: relative; }
+
+.skills-stage {
+    padding: clamp(84px, 12vh, 120px) var(--pad) clamp(72px, 10vh, 92px);
+}
+
+.skills-stage .scene-head { margin-bottom: clamp(20px, 4vh, 48px); }
+.skills-stage .scene-title { font-size: clamp(2.8rem, 7vw, 6.4rem); }
+
+.skills-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.skill-row {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    align-items: start;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-strong);
+    opacity: 0.42;
+    transition: opacity 0.5s var(--ease-out);
+    cursor: pointer;
+}
+
+.skill-row.is-active { opacity: 1; }
+
+.skill-num {
+    padding-top: 0.5em;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+}
+
+.skill-body h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 4.2vw, 3.6rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--text-primary);
+    transition: color 0.4s, -webkit-text-stroke-color 0.4s;
+}
+
+.skill-row.is-active .skill-body h3 {
+    color: var(--text-primary);
+    -webkit-text-stroke-color: transparent;
+}
+
+.skill-body .skill-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 0;
+    margin: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.6s var(--ease-out), opacity 0.4s, margin 0.4s;
+}
+
+.skill-row.is-active .skill-items {
+    max-height: 140px;
+    margin-top: 14px;
+    opacity: 1;
+}
+
+.skills-counter {
+    margin: auto 0 0 auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    color: var(--text-secondary);
+}
+
+.skills-counter b {
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--accent);
+}
+
+.skills-steps { display: none; }
+
+@media (min-width: 960px) {
+    .skills-track { height: 400vh; }
+
+    .skills-stage {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .skills-list { width: min(46%, 560px); }
+
+    .skills-steps {
+        display: block;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    .skills-steps i {
+        position: absolute;
+        left: 0;
+        width: 1px;
+        height: 100vh;
+    }
+
+    .skills-steps i:nth-child(1) { top: 0; }
+    .skills-steps i:nth-child(2) { top: 100vh; }
+    .skills-steps i:nth-child(3) { top: 200vh; }
+    .skills-steps i:nth-child(4) { top: 300vh; }
+}
+
+@media (max-width: 959px) {
+    .skill-row { opacity: 1; }
+    .skill-body h3 { color: var(--text-primary); -webkit-text-stroke-color: transparent; }
+    .skill-body .skill-items { max-height: none; margin-top: 12px; opacity: 1; }
+    .skills-counter { display: none; }
+    .scene-skills { padding: clamp(80px, 12vh, 120px) 0; }
+    .skills-stage { padding-inline: var(--pad); }
+}
+
+/* Anotação ativa no carro (etiquetas e linhas) */
+.car-annot { transition: opacity 0.4s, border-color 0.4s; opacity: 0.38; }
+.car-annot.is-active { opacity: 1; background: rgba(255, 196, 0, 0.95); border-color: var(--accent); color: #0a0b0d; }
+.car-annot.is-active b,
+.car-annot.is-active span { color: #0a0b0d; }
+.car-annot-lines line { transition: stroke-opacity 0.4s; stroke-opacity: 0.25; }
+.car-annot-lines line.is-active { stroke-opacity: 1; stroke-width: 1.6; }
+
+/* ======================= Projetos (trilho horizontal) ======================= */
+
+.scene-projects { padding: 0; }
+
+.proj-stage {
+    padding: clamp(84px, 12vh, 118px) 0 clamp(72px, 10vh, 92px);
+}
+
+.proj-stage .scene-head {
+    margin-bottom: clamp(16px, 3vh, 36px);
+    padding-inline: var(--pad);
+}
+
+.proj-stage .scene-title { font-size: clamp(2.8rem, 7vw, 6.4rem); }
+
+.proj-viewport { min-width: 0; }
+
+.proj-rail.grid-list {
+    display: flex;
+    flex-direction: row;
+    gap: clamp(18px, 2.6vw, 40px);
+    margin: 0;
+    padding: 6px var(--pad);
+}
+
+.proj-card {
+    --team: var(--accent);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: clamp(22px, 3vw, 40px);
+    overflow: hidden;
+    background: rgba(12, 13, 16, 0.78);
+    border: 1px solid var(--border-strong);
+    border-top: 3px solid var(--team);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out), border-color 0.3s;
+}
+
+.proj-card:nth-child(2) { --team: var(--accent-2); }
+.proj-card:nth-child(3) { --team: var(--sector-purple); }
+.proj-card:nth-child(4) { --team: var(--sector-green); }
+
+.proj-card:hover { border-color: var(--team); }
+
+/* Posição no grid, gigante e vazada */
+.proj-pos {
+    position: absolute;
+    top: -0.1em;
+    right: 0.1em;
+    font-family: var(--font-display);
+    font-size: clamp(7rem, 15vw, 13rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--team) 55%, transparent);
+    pointer-events: none;
+}
+
+.proj-card .grid-badge { align-self: flex-start; position: relative; }
+
+.proj-card h3 {
+    position: relative;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 3.8vw, 3.4rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 0.98;
+    text-transform: uppercase;
+}
+
+.proj-card h3 a { color: inherit; text-decoration: none; }
+.proj-card h3 a:hover { color: var(--team); }
+
+.proj-card p {
+    position: relative;
+    max-width: 52ch;
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.proj-card .grid-tags { position: relative; margin: 0; }
+
+.proj-card .grid-actions {
+    position: relative;
+    margin-top: auto;
+    justify-content: flex-start;
+}
+
+.proj-progress { display: none; }
+
+@media (min-width: 960px) {
+    .proj-track { height: var(--proj-h, 320vh); }
+
+    .proj-stage {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .proj-viewport {
+        flex: 1;
+        display: flex;
+        align-items: center;
+    }
+
+    .proj-rail.grid-list {
+        width: max-content;
+        overflow: visible;
+        transform: translate3d(var(--x, 0px), 0, 0);
+        will-change: transform;
+    }
+
+    .proj-card {
+        flex: 0 0 min(66vw, 760px);
+        height: min(56vh, 500px);
+        opacity: 0.45;
+        transform: scale(0.95);
+    }
+
+    .proj-card.is-active { opacity: 1; transform: none; }
+
+    .proj-progress {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 0 var(--pad);
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+    }
+
+    .proj-count b { font-size: 1.3rem; font-weight: 500; color: var(--accent); }
+
+    .proj-bar {
+        position: relative;
+        flex: 1;
+        height: 2px;
+        background: var(--border-strong);
+    }
+
+    .proj-bar i {
+        position: absolute;
+        inset: 0;
+        background: var(--accent);
+        transform: scaleX(var(--p, 0));
+        transform-origin: left;
+    }
+}
+
+@media (max-width: 959px) {
+    .scene-projects { padding: clamp(80px, 12vh, 120px) 0; }
+    .proj-stage .scene-head { padding-inline: var(--pad); }
+
+    .proj-rail.grid-list {
+        display: flex;
+        flex-direction: row;
+        gap: 14px;
+        margin: 0;
+        padding: 4px var(--pad) 8px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0 var(--pad);
+        scrollbar-width: none;
+    }
+
+    .proj-rail.grid-list::-webkit-scrollbar { display: none; }
+
+    .proj-card {
+        flex: 0 0 84%;
+        min-height: 320px;
+        scroll-snap-align: center;
+    }
+
+    .proj-rail ~ .carousel-dots,
+    .proj-viewport .carousel-dots { display: flex; }
+}
+
+/* ================================ Contato ================================= */
+
+.scene-contact { padding-bottom: clamp(96px, 16vh, 180px); }
+
+.scene-contact .contact-desc {
+    max-width: 46ch;
+    margin: 0 0 clamp(28px, 5vh, 48px);
+    font-size: 1.1rem;
+}
+
+.scene-contact .contact-links {
+    display: block;
+    max-width: min(640px, 100%);
+}
+
+.contact-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    padding: 20px 4px;
+    overflow: hidden;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 4vw, 3rem);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-align: left;
+    text-decoration: none;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: color 0.3s, padding 0.4s var(--ease-out);
+}
+
+.contact-row:last-of-type { border-bottom: 1px solid var(--border-strong); }
+
+/* Varredura âmbar ao passar o mouse */
+.contact-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-out);
+}
+
+.contact-row:hover,
+.contact-row:focus-visible,
+.contact-row.copied { color: #0a0b0d; padding-left: 18px; }
+
+.contact-row:hover::before,
+.contact-row:focus-visible::before,
+.contact-row.copied::before { transform: scaleX(1); }
+
+.contact-row .contact-icon {
+    width: auto;
+    height: auto;
+    background: none;
+    border: 0;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    transition: color 0.3s;
+}
+
+.contact-row:hover .contact-icon,
+.contact-row:focus-visible .contact-icon,
+.contact-row.copied .contact-icon { color: #0a0b0d; }
+
+.contact-arrow { transition: transform 0.4s var(--ease-out); }
+.contact-row:hover .contact-arrow { transform: translateX(8px); }
+
+/* ============================ Movimento reduzido ============================ */
+
+@media (prefers-reduced-motion: reduce) {
+    html.js [data-reveal] .line > span { transform: none; }
+    .hero-scroll i { animation: none; }
+}
+
+html.perf-mode [data-reveal] .line > span { transform: none !important; }
+
+/* ================================== Mobile ================================== */
+
+@media (max-width: 959px) {
+    .hero .hero-name { font-size: clamp(3.4rem, 19vw, 9rem); top: 19vh; }
+    .hn-outline { padding-left: 0.25em; }
+    .hero-ui { padding-bottom: 64px; }
+    .hero-copy .hero-desc { display: none; }
+    .hero-copy .hero-actions { flex-wrap: nowrap; gap: 10px; }
+    .hero-copy .hero-actions .btn { padding: 11px 18px; font-size: 0.78rem; }
+    .hero-rail { display: none; }
+    .hero-scroll { display: none; }
+    .hero .car-controls { display: none; }
+    .scene-index { font-size: clamp(7rem, 38vw, 14rem); }
+}

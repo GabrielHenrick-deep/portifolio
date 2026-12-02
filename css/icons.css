@@ -214,9 +214,13 @@ input:focus-visible,
 
 
 /* Contador das Skills não fica sob o botão de topo */
-.skills-counter { margin-right: 72px; }
 
 @media (max-width: 560px) {
     .perf-label { display: none; }
     .perf-toggle { padding: 6px 8px; }
 }
+
+/* HUD enxuto: só o botão de Modo performance; as métricas aparecem ao passar o mouse/focar */
+.perf-hud:not(:hover):not(:focus-within) .perf-stat { display: none; }
+.perf-hud:not(:hover):not(:focus-within) { padding: 4px; gap: 0; opacity: 0.6; }
+.perf-hud:not(:hover):not(:focus-within) .perf-label { display: none; }

@@ -1,6 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const toggle = document.querySelector('.mobile-toggle');
-    const navLinks = document.querySelector('.nav-links');
     const navbar = document.querySelector('.navbar');
     const progressBar = document.getElementById('progress-bar');
     const backToTop = document.getElementById('backToTop');
@@ -48,53 +46,14 @@ document.addEventListener('DOMContentLoaded', () => {
         })();
     }
 
-    // Luzes de largada: acendem uma a uma e apagam — a cena 3D larga junto
-    const startLights = document.querySelector('.start-lights');
-    function lightsOut() {
-        window.__lightsOut = true;
-        window.dispatchEvent(new Event('lightsout'));
-    }
-    if (startLights && !reducedMotion) {
-        const bulbs = startLights.querySelectorAll('span');
-        const STEP = 650;
-        bulbs.forEach((bulb, i) => setTimeout(() => bulb.classList.add('on'), 500 + i * STEP));
-        // Tempo aleatório antes do apagar, como na largada real
-        setTimeout(() => {
-            bulbs.forEach(b => b.classList.remove('on'));
-            startLights.classList.add('out');
-            lightsOut();
-        }, 500 + bulbs.length * STEP + 300 + Math.random() * 900);
-    } else {
-        lightsOut();
-    }
+    // (a cena 3D começa sozinha: sem luzes de largada)
+    window.__lightsOut = true;
 
     // Ano dinâmico no footer
     const yearEl = document.getElementById('current-year');
     if (yearEl) {
         yearEl.textContent = new Date().getFullYear();
     }
-
-    // Menu mobile acessível
-    function closeMenu() {
-        navLinks.classList.remove('active');
-        toggle.setAttribute('aria-expanded', 'false');
-    }
-
-    toggle.addEventListener('click', () => {
-        const isOpen = navLinks.classList.toggle('active');
-        toggle.setAttribute('aria-expanded', String(isOpen));
-    });
-
-    navLinks.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', closeMenu);
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && navLinks.classList.contains('active')) {
-            closeMenu();
-            toggle.focus();
-        }
-    });
 
     // Animações de revelação
     const observer = new IntersectionObserver((entries) => {
@@ -391,13 +350,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Scrollspy — destaca o link da seção visível
     const sections = document.querySelectorAll('section[id]');
-    const navAnchors = document.querySelectorAll('.nav-links a');
+    const navAnchors = document.querySelectorAll('.menu-link');
+    const navCurrent = document.getElementById('nav-current');
 
     const scrollSpyObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 navAnchors.forEach(a => {
-                    a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+                    const on = a.getAttribute('href') === '#' + entry.target.id;
+                    a.classList.toggle('active', on);
+                    if (on && navCurrent) {
+                        navCurrent.querySelector('b').textContent = a.dataset.num;
+                        navCurrent.querySelector('span').textContent = a.querySelector('.menu-label').textContent;
+                    }
                 });
             }
         });
@@ -410,42 +375,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const timeline = document.getElementById('timeline');
     const timelineItems = timeline ? timeline.querySelectorAll('.timeline-item') : [];
-    const lapDraw = document.getElementById('lap-draw');
-    const lapHead = document.getElementById('lap-head');
-    let lapLength = 0;
-    try {
-        lapLength = lapDraw ? lapDraw.getTotalLength() : 0;
-    } catch (e) {
-        lapLength = 0;
-    }
-    const lapPct = document.getElementById('lap-pct');
-    const lapTime = document.getElementById('lap-time');
-    const lapLabel = document.getElementById('lap-label');
-
     function onScroll() {
         const scrollTop = window.scrollY;
         const docHeight = document.documentElement.scrollHeight - window.innerHeight;
         const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
         progressBar.style.width = progress + '%';
-
-        // Traçado de Interlagos se forma até o fim da página
-        if (lapDraw) {
-            const f = progress / 100;
-            lapDraw.style.strokeDashoffset = 1 - f;
-            if (lapLength) {
-                const pt = lapDraw.getPointAtLength(f * lapLength);
-                lapHead.setAttribute('cx', pt.x);
-                lapHead.setAttribute('cy', pt.y);
-            }
-            lapPct.textContent = Math.round(progress) + '%';
-            if (lapTime) {
-                // Volta de Interlagos: recorde ~1:10.540 distribuído pelo progresso da página
-                const t = f * 70.54;
-                const m = Math.floor(t / 60);
-                lapTime.textContent = `${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`;
-            }
-            lapLabel.textContent = progress >= 99.5 ? 'FINISH' : 'LAP 01/01';
-        }
 
         // Timeline: linha preenche conforme a rolagem; setores acendem ao serem alcançados
         if (timeline) {

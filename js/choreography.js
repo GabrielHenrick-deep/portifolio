@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger.js';
-import { pose, FRAMES_WIDE, FRAMES_NARROW } from './poses.js?v=20261205';
+import { pose, FRAMES_WIDE, FRAMES_NARROW } from './poses.js?v=20261209';
 
 gsap.registerPlugin(ScrollTrigger);
 // Barra de endereço do mobile redimensiona a janela o tempo todo: não recalcular triggers por isso

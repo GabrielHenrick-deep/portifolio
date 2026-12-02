@@ -640,6 +640,8 @@ export function createCarStage(renderer, RoomEnvironment) {
             rimB.position.set(3.4 + mouse.x * 2.6 + Math.cos(a) * 0.4, 1.4 - mouse.y * 1.2, -2.6 - mouse.y);
             rimA.intensity = rimB.intensity = RIM_INTENSITY * drive.rim * energy;
 
+            // Carro fora de cena (ex.: Skills, onde o traçado é o foco): nem entra no render
+            turntable.visible = drive.opacity > 0.01;
             root.position.x = drive.x;
             root.position.y = drive.y;
             root.scale.setScalar(drive.scale);

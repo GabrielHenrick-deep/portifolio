@@ -5,25 +5,16 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 /*
  * Pós-processamento leve e sob demanda (só no tier alto de qualidade, desktop).
  *
- * Em vez de um EffectComposer genérico, o pipeline casa com a cena em duas camadas:
- *   rtTrack  traçado de Interlagos + escurecimento      (half-float, MSAA 2)
- *   rtCar    carro, HDR em half-float                    (MSAA) -> Bloom só aqui ("luzes do carro")
- *   composite  tone mapping ACES só no carro (como antes), desfoque de profundidade no fundo
- *              (close-up das Skills), aberração cromática (velocidade do scroll), vinheta e
- *              codificação sRGB com alfa pré-multiplicado (canvas transparente).
- *
- * Tone mapping só no carro mantém o visual do render direto: o traçado nunca foi tonemapped.
- * Quando desativado, os render targets são liberados (memória de GPU) e o scene.js volta
- * ao render direto.
+ * O carro é desenhado num render target HDR (half-float, MSAA) e passa por:
+ *   Bloom (só nas luzes do carro) -> tone mapping ACES -> aberração cromática leve
+ *   (velocidade do scroll) -> vinheta -> sRGB com alfa pré-multiplicado (canvas transparente).
+ * Desligado, os render targets são liberados e o scene.js volta ao render direto.
  */
 
 const COMPOSITE = {
     uniforms: {
-        tTrack: { value: null },
         tCar: { value: null },
-        uTexel: { value: new THREE.Vector2(1, 1) },
         uExposure: { value: 1 },
-        uBlur: { value: 0 },
         uCA: { value: 0 },
         uVignette: { value: 0.3 },
     },
@@ -35,16 +26,13 @@ const COMPOSITE = {
         }
     `,
     fragmentShader: /* glsl */`
-        uniform sampler2D tTrack;
         uniform sampler2D tCar;
-        uniform vec2 uTexel;
         uniform float uExposure;
-        uniform float uBlur;
         uniform float uCA;
         uniform float uVignette;
         varying vec2 vUv;
 
-        // ACES filmic (mesmo curva do three.js) para o carro
+        // ACES filmic (mesma curva do three.js)
         vec3 rrtAndOdtFit(vec3 v) {
             vec3 a = v * (v + 0.0245786) - 0.000090537;
             vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
@@ -71,46 +59,25 @@ const COMPOSITE = {
             return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         }
 
-        // Desfoque de profundidade: o traçado (fundo) sai de foco no close-up
-        vec4 track(vec2 uv) {
-            if (uBlur < 0.01) return texture2D(tTrack, uv);
-            vec4 sum = texture2D(tTrack, uv);
-            float total = 1.0;
-            for (int i = 0; i < 12; i++) {
-                float fi = float(i) + 1.0;
-                float r = sqrt(fi / 12.0) * uBlur;
-                float a = fi * 2.399963; // ângulo áureo: amostras bem distribuídas
-                vec2 o = vec2(cos(a), sin(a)) * r * uTexel * 6.0;
-                float w = 1.0 - r / (uBlur + 0.001) * 0.5;
-                sum += texture2D(tTrack, uv + o) * w;
-                total += w;
-            }
-            return sum / total;
-        }
-
-        // Camadas combinadas, tudo pré-multiplicado e linear
-        vec4 layers(vec2 uv) {
-            vec4 t = track(uv);
+        // Carro (pré-multiplicado, linear). O brilho do bloom soma cor sem alfa: vira emissivo
+        vec4 layer(vec2 uv) {
             vec4 c = texture2D(tCar, uv);
-            // brilho (bloom) soma cor sem somar alfa: trata como emissivo
             float a = clamp(max(c.a, max(c.r, max(c.g, c.b))), 0.0, 1.0);
-            vec3 carRgb = aces(c.rgb);
-            return vec4(carRgb + t.rgb * (1.0 - a), a + t.a * (1.0 - a));
+            return vec4(aces(c.rgb), a);
         }
 
         void main() {
             vec4 col;
             if (uCA > 0.0002) {
-                vec2 d = (vUv - 0.5);
-                vec2 o = d * uCA * 2.0;
-                col = layers(vUv);
-                col.r = layers(vUv + o).r;
-                col.b = layers(vUv - o).b;
+                vec2 o = (vUv - 0.5) * uCA * 2.0;
+                col = layer(vUv);
+                col.r = layer(vUv + o).r;
+                col.b = layer(vUv - o).b;
             } else {
-                col = layers(vUv);
+                col = layer(vUv);
             }
 
-            // Vinheta: escurece as bordas (e dá alfa preto para valer sobre o fundo da página)
+            // Vinheta: escurece as bordas (alfa preto vale sobre o fundo da página)
             float vd = length((vUv - 0.5) * vec2(1.0, 0.9));
             float vig = 1.0 - uVignette * smoothstep(0.38, 0.85, vd);
             col.rgb *= vig;
@@ -124,7 +91,6 @@ const COMPOSITE = {
 };
 
 export function createPost(renderer) {
-    let rtTrack = null;
     let rtCar = null;
     let bloom = null;
     let quad = null;
@@ -135,8 +101,6 @@ export function createPost(renderer) {
 
     function build() {
         renderer.getDrawingBufferSize(size);
-        // half-float: RGBA8 linear quantiza o fundo (#0a0b0d) e levanta os pretos; MSAA 2 segura a memória
-        rtTrack = new THREE.WebGLRenderTarget(size.x, size.y, { samples: 2, type: THREE.HalfFloatType, depthBuffer: true });
         rtCar = new THREE.WebGLRenderTarget(size.x, size.y, { samples: 4, type: THREE.HalfFloatType, depthBuffer: true });
         bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), params.bloom, params.radius, params.threshold);
         // O desfoque do UnrealBloomPass escreve alfa = 1: somar isso no alfa do carro cobriria a
@@ -158,59 +122,49 @@ export function createPost(renderer) {
             transparent: false,
             blending: THREE.NoBlending,
         });
-        material.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
         quad = new FullScreenQuad(material);
     }
 
     function free() {
-        rtTrack?.dispose();
         rtCar?.dispose();
         bloom?.dispose();
         material?.dispose();
         quad?.dispose();
-        rtTrack = rtCar = bloom = material = quad = null;
+        rtCar = bloom = material = quad = null;
     }
 
     return {
         get active() {
-            return rtTrack !== null;
+            return rtCar !== null;
         },
 
         // Liga/desliga: desligar libera todos os render targets
         setEnabled(on) {
-            if (on && !rtTrack) build();
-            else if (!on && rtTrack) free();
+            if (on && !rtCar) build();
+            else if (!on && rtCar) free();
         },
 
         // Chamar depois de renderer.setPixelRatio/setSize (tamanho do drawing buffer)
         resize() {
-            if (!rtTrack) return;
+            if (!rtCar) return;
             renderer.getDrawingBufferSize(size);
-            rtTrack.setSize(size.x, size.y);
             rtCar.setSize(size.x, size.y);
             bloom.setSize(size.x, size.y);
-            material.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
         },
 
-        // layers: { track(), car() } desenham cada camada no render target atual
-        // fx: { blur (0..1), ca (0..~0.004), vignette (0..1), dt }
-        render({ track, car }, fx) {
+        // drawCar() desenha o carro no render target atual
+        // fx: { ca (0..~0.004), vignette (0..1), dt }
+        render(drawCar, fx) {
             const u = material.uniforms;
             u.uExposure.value = renderer.toneMappingExposure;
-            u.uBlur.value = fx.blur;
             u.uCA.value = fx.ca;
             u.uVignette.value = fx.vignette;
 
-            renderer.setRenderTarget(rtTrack);
-            renderer.clear();
-            track();
-
             renderer.setRenderTarget(rtCar);
             renderer.clear();
-            car();
+            drawCar();
             bloom.render(renderer, null, rtCar, fx.dt, false);
 
-            u.tTrack.value = rtTrack.texture;
             u.tCar.value = rtCar.texture;
             renderer.setRenderTarget(null);
             renderer.clear();

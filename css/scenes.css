@@ -51,7 +51,7 @@
     font-weight: 900;
     line-height: 0.8;
     color: transparent;
-    -webkit-text-stroke: 1px rgba(255, 196, 0, 0.22);
+    -webkit-text-stroke: 1px rgba(255, 196, 0, 0.09);
     pointer-events: none;
     user-select: none;
 }
@@ -186,7 +186,6 @@ html.js [data-reveal].is-in .line > span { transform: none; }
     gap: 18px 26px;
 }
 
-.hero-top .start-lights { margin: 0; }
 .hero-top .hero-badge { margin: 0; }
 
 .hero-bottom {
@@ -223,31 +222,6 @@ html.js [data-reveal].is-in .line > span { transform: none; }
     display: flex;
     max-width: 420px;
     pointer-events: auto;
-}
-
-/* Trilho vertical com a stack, na lateral */
-.hero-rail {
-    position: absolute;
-    left: clamp(10px, 1.6vw, 26px);
-    bottom: 120px;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-}
-
-.hero-rail i {
-    width: 1px;
-    height: 22px;
-    background: var(--accent);
 }
 
 .hero-scroll {
@@ -468,7 +442,7 @@ html.js [data-reveal].is-in .line > span { transform: none; }
 }
 
 .skills-counter {
-    margin: auto 0 0 auto;
+    margin: auto 0 0 0;
     font-family: var(--font-mono);
     font-size: 0.8rem;
     letter-spacing: 0.2em;
@@ -823,7 +797,6 @@ html.perf-mode [data-reveal] .line > span { transform: none !important; }
     .hero-copy .hero-desc { display: none; }
     .hero-copy .hero-actions { flex-wrap: nowrap; gap: 10px; }
     .hero-copy .hero-actions .btn { padding: 11px 18px; font-size: 0.78rem; }
-    .hero-rail { display: none; }
     .hero-scroll { display: none; }
     .hero .car-controls { display: none; }
     .scene-index { font-size: clamp(7rem, 38vw, 14rem); }
